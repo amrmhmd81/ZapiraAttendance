@@ -159,5 +159,18 @@
   "linkCodeInvalid": "كود الربط غير صحيح أو انتهت صلاحيته، أنشئ كود جديد وجرب تاني.",
   "deviceLinkedSuccess": "تم ربط جهازك بنجاح! اسمك وشِللك متزامنين دلوقتي.",
   "openLinkCodeScreen": "إدخال كود من جهاز تاني",
-  "shareLinkCodeMessage": "افتح حضور الزبيرة على جهازك التاني بكود الربط: {code}\n{link}"
+  "shareLinkCodeMessage": "افتح حضور الزبيرة على جهازك التاني بكود الربط: {code}\n{link}",
+  "dayOffTomorrowTitle": "مفيش محاضرات بكرة!",
+  "dayOffTomorrowSubtitle": "مفيش محاضرات أو سكاشن متسجلة بكرة، عشان كده التصويت والإشعارات متوقفة ليوم بكرة.",
+  "noReminderNoClasses": "الإشعارات بتتبعت فقط لما يكون فيه محاضرات أو سكاشن بكرة.",
+  "appUpdateAvailableTitle": "تحديث جديد متاح (v{version})",
+  "appUpdateCurrentVersion": "الإصدار الحالي: v{version}",
+  "appUpdateNow": "تحديث الآن",
+  "appUpdateLater": "لاحقاً",
+  "appUpdateDownloading": "جاري تحميل التحديث... {percent}%",
+  "appUpdateInstalling": "جاري فتح التثبيت...",
+  "appUpdateFailed": "حصل خطأ أثناء تحميل التحديث، جرب تاني.",
+  "checkForUpdates": "التحقق من التحديثات",
+  "appUpToDate": "أنت على أحدث إصدار بالفعل!",
+  "appVersionTitle": "تحديثات التطبيق"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zapira_attendance/data/services/app_update_service.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
 import 'package:zapira_attendance/domain/models/group_model.dart';
 import 'package:zapira_attendance/domain/utils/date_key_utils.dart';
@@ -19,7 +20,31 @@ void main() {
     updatedAt: DateTime(2026, 1, 1),
   );
 
+  final sampleSession = ClassSession(
+    id: 's1',
+    title: 'Algorithms',
+    type: SessionType.lecture,
+    isRecurring: false,
+    dateKey: '2026-12-10',
+    startMinutes: 10 * 60, // 10:00 AM
+    endMinutes: 12 * 60,
+    createdBy: 'admin1',
+    createdAt: DateTime(2026, 1, 1),
+  );
+
   group('VotingPolicy', () {
+    test('blocks voting when no classes are scheduled on targetDate', () {
+      final target = DateTime(2026, 12, 10);
+      final result = VotingPolicy.evaluate(
+        group: baseGroup,
+        targetDate: target,
+        daySessions: const [],
+        now: DateTime(2026, 12, 9, 20, 30),
+      );
+      expect(result.canVote, isFalse);
+      expect(result.reason, VotingBlockReason.noSessions);
+    });
+
     test('dayBefore allows voting ONLY on the day preceding targetDate', () {
       final target = DateTime(2026, 12, 10);
 
@@ -28,7 +53,7 @@ void main() {
         VotingPolicy.evaluate(
           group: baseGroup,
           targetDate: target,
-          daySessions: const [],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 8, 22, 0),
         ).canVote,
         isFalse,
@@ -39,7 +64,7 @@ void main() {
         VotingPolicy.evaluate(
           group: baseGroup,
           targetDate: target,
-          daySessions: const [],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 9, 20, 30),
         ).canVote,
         isTrue,
@@ -50,7 +75,7 @@ void main() {
         VotingPolicy.evaluate(
           group: baseGroup,
           targetDate: target,
-          daySessions: const [],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 10, 8, 0),
         ).canVote,
         isFalse,
@@ -68,7 +93,7 @@ void main() {
         VotingPolicy.evaluate(
           group: strictGroup,
           targetDate: target,
-          daySessions: const [],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 9, 20, 59),
         ).canVote,
         isTrue,
@@ -78,7 +103,7 @@ void main() {
         VotingPolicy.evaluate(
           group: strictGroup,
           targetDate: target,
-          daySessions: const [],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 9, 21, 5),
         ).canVote,
         isFalse,
@@ -91,24 +116,13 @@ void main() {
         votingWindowValue: 12,
       );
       final target = DateTime(2026, 12, 10);
-      final session = ClassSession(
-        id: 's1',
-        title: 'Algorithms',
-        type: SessionType.lecture,
-        isRecurring: false,
-        dateKey: '2026-12-10',
-        startMinutes: 10 * 60, // 10:00 AM
-        endMinutes: 12 * 60,
-        createdBy: 'admin1',
-        createdAt: DateTime(2026, 1, 1),
-      );
 
       // 13 hours before -> closed
       expect(
         VotingPolicy.evaluate(
           group: hoursGroup,
           targetDate: target,
-          daySessions: [session],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 9, 21, 0),
         ).canVote,
         isFalse,
@@ -119,11 +133,21 @@ void main() {
         VotingPolicy.evaluate(
           group: hoursGroup,
           targetDate: target,
-          daySessions: [session],
+          daySessions: [sampleSession],
           now: DateTime(2026, 12, 9, 23, 0),
         ).canVote,
         isTrue,
       );
+    });
+  });
+
+  group('AppUpdateService semver comparison', () {
+    test('detects newer versions accurately', () {
+      expect(AppUpdateService.isNewerVersion('v1.1.0', '1.0.0'), isTrue);
+      expect(AppUpdateService.isNewerVersion('1.1.1', '1.1.0'), isTrue);
+      expect(AppUpdateService.isNewerVersion('2.0.0', '1.9.9'), isTrue);
+      expect(AppUpdateService.isNewerVersion('1.1.0', '1.1.0'), isFalse);
+      expect(AppUpdateService.isNewerVersion('1.0.9', '1.1.0'), isFalse);
     });
   });
 

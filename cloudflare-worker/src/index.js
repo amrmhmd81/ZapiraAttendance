@@ -627,6 +627,24 @@ async function handleJoinResultNotify(env, callerUid, body) {
     return jsonResponse({ error: "Admin permission required" }, 403);
   }
 
+  // Enforce: no reminders sent if there are no classes scheduled on dateKey
+  if (dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const targetUtc = new Date(Date.UTC(y, m - 1, d));
+    const sessions = await firestoreListCollection(
+      projectId,
+      accessToken,
+      `groups/${groupId}/sessions`
+    );
+    const hasClasses = sessions.some((s) => sessionOccursOn(s.data, targetUtc));
+    if (!hasClasses) {
+      return jsonResponse(
+        { error: "No classes scheduled for that day" },
+        400
+      );
+    }
+  }
+
   const userDoc = await firestoreGetDoc(
     projectId,
     accessToken,
@@ -676,6 +694,24 @@ async function handleManualReminderNotify(env, callerUid, body) {
   );
   if (!groupDoc || groupDoc.data.adminId !== callerUid) {
     return jsonResponse({ error: "Admin permission required" }, 403);
+  }
+
+  // Enforce: no reminders sent if there are no classes scheduled on dateKey
+  if (dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const targetUtc = new Date(Date.UTC(y, m - 1, d));
+    const sessions = await firestoreListCollection(
+      projectId,
+      accessToken,
+      `groups/${groupId}/sessions`
+    );
+    const hasClasses = sessions.some((s) => sessionOccursOn(s.data, targetUtc));
+    if (!hasClasses) {
+      return jsonResponse(
+        { error: "No classes scheduled for that day" },
+        400
+      );
+    }
   }
 
   const memberIds = Array.isArray(groupDoc.data.memberIds)
@@ -789,6 +825,199 @@ async function runScheduledDailyReminders(env) {
 }
 
 // ============================================================================
+// GitHub Release Auto-Updater & New-Version Push Broadcaster
+// ============================================================================
+
+function githubHeaders(env, accept = "application/vnd.github+json") {
+  const headers = {
+    Accept: accept,
+    "User-Agent": "ZapiraAttendance-Worker/1.1",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  const ghToken = String(env.GITHUB_TOKEN || "").trim();
+  if (ghToken) {
+    headers.Authorization = `Bearer ${ghToken}`;
+  }
+  return headers;
+}
+
+function normalizeVersion(tag) {
+  return String(tag || "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("+")[0];
+}
+
+function compareSemver(a, b) {
+  const pa = normalizeVersion(a)
+    .split(".")
+    .map((n) => parseInt(n, 10) || 0);
+  const pb = normalizeVersion(b)
+    .split(".")
+    .map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+async function fetchLatestGitHubRelease(env) {
+  const repo = env.GITHUB_REPO || "amrmhmd81/ZapiraAttendance";
+  const res = await fetch(
+    `https://api.github.com/repos/${repo}/releases/latest`,
+    { headers: githubHeaders(env) }
+  );
+  if (!res.ok) {
+    throw new Error(`GitHub latest release error (${res.status})`);
+  }
+  const rel = await res.json();
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const apkAsset =
+    assets.find((a) => String(a.name || "").toLowerCase().endsWith(".apk")) ||
+    null;
+
+  return {
+    tag: String(rel.tag_name || ""),
+    version: normalizeVersion(rel.tag_name),
+    title: String(rel.name || rel.tag_name || ""),
+    notes: String(rel.body || ""),
+    publishedAt: String(rel.published_at || ""),
+    assetId: apkAsset ? String(apkAsset.id) : "",
+    fileName: apkAsset ? String(apkAsset.name) : "ZapiraAttendance.apk",
+    sizeBytes: apkAsset ? Number(apkAsset.size || 0) : 0,
+  };
+}
+
+async function handleLatestRelease(request, env) {
+  const release = await fetchLatestGitHubRelease(env);
+  const origin = new URL(request.url).origin;
+  const apkUrl = release.assetId
+    ? `${origin}/api/app/download-apk?assetId=${encodeURIComponent(release.assetId)}`
+    : "";
+
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      ...release,
+      apkUrl,
+    }),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=60",
+        ...CORS_HEADERS,
+      },
+    }
+  );
+}
+
+async function handleDownloadApk(request, env) {
+  const url = new URL(request.url);
+  const assetId = (url.searchParams.get("assetId") || "").trim();
+  if (!/^\d+$/.test(assetId)) {
+    return jsonResponse({ error: "Invalid assetId" }, 400);
+  }
+
+  const repo = env.GITHUB_REPO || "amrmhmd81/ZapiraAttendance";
+  const assetApiUrl = `https://api.github.com/repos/${repo}/releases/assets/${assetId}`;
+
+  // Request GitHub's signed S3 download URL without automatically forwarding
+  // Authorization header to S3.
+  const firstRes = await fetch(assetApiUrl, {
+    headers: githubHeaders(env, "application/octet-stream"),
+    redirect: "manual",
+  });
+
+  let binaryRes = firstRes;
+  if (firstRes.status >= 300 && firstRes.status < 400) {
+    const location = firstRes.headers.get("Location");
+    if (!location) {
+      return jsonResponse({ error: "Missing redirect location" }, 502);
+    }
+    binaryRes = await fetch(location);
+  }
+
+  if (!binaryRes.ok) {
+    return jsonResponse(
+      { error: `Failed to download APK (${binaryRes.status})` },
+      502
+    );
+  }
+
+  const headers = new Headers({
+    "Content-Type": "application/vnd.android.package-archive",
+    "Content-Disposition": 'attachment; filename="ZapiraAttendance.apk"',
+    ...CORS_HEADERS,
+  });
+  const contentLength = binaryRes.headers.get("Content-Length");
+  if (contentLength) headers.set("Content-Length", contentLength);
+
+  return new Response(binaryRes.body, { status: 200, headers });
+}
+
+async function checkAndBroadcastNewRelease(env) {
+  try {
+    const latest = await fetchLatestGitHubRelease(env);
+    if (!latest.tag || !latest.version) return;
+
+    const projectId = env.FIREBASE_PROJECT_ID;
+    const accessToken = await getGoogleAccessToken(env);
+    const metaPath = "appMeta/latestRelease";
+    const metaDoc = await firestoreGetDoc(projectId, accessToken, metaPath);
+    const previousVersion = metaDoc?.data?.version || "";
+
+    // First-time baseline seed (do not blast notification on initial seed)
+    if (!previousVersion) {
+      await firestoreSetDoc(projectId, accessToken, metaPath, {
+        tag: { stringValue: latest.tag },
+        version: { stringValue: latest.version },
+        updatedAtMs: { integerValue: String(Date.now()) },
+      });
+      return;
+    }
+
+    if (compareSemver(latest.version, previousVersion) <= 0) return;
+
+    // Persist new version first to prevent duplicate blasts
+    await firestoreSetDoc(projectId, accessToken, metaPath, {
+      tag: { stringValue: latest.tag },
+      version: { stringValue: latest.version },
+      updatedAtMs: { integerValue: String(Date.now()) },
+    });
+
+    const users = await firestoreListCollection(projectId, accessToken, "users");
+    await Promise.all(
+      users.map(async (u) => {
+        const tokens = Array.isArray(u.data.fcmTokens) ? u.data.fcmTokens : [];
+        if (tokens.length === 0) return;
+        const locale = u.data.locale || "ar";
+        const title =
+          locale === "en"
+            ? `Update Available • v${latest.version}`
+            : `تحديث جديد لتطبيق حضور الزبيرة (v${latest.version})`;
+        const body =
+          locale === "en"
+            ? "A new version of ZapiraAttendance is ready. Open the app to update now!"
+            : "في تحديث جديد جاهز لتطبيق حضور الزبيرة! افتح التطبيق للتحديث مباشرة.";
+
+        await sendToUserTokens(
+          env,
+          accessToken,
+          u.id,
+          { title, body },
+          { type: "app_update", version: latest.version, tag: latest.tag }
+        );
+      })
+    );
+  } catch (err) {
+    console.error("checkAndBroadcastNewRelease error:", err?.message || err);
+  }
+}
+
+// ============================================================================
 // Worker Entrypoint
 // ============================================================================
 
@@ -801,6 +1030,20 @@ export default {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
       return jsonResponse({ ok: true, service: "zapira-attendance-push" });
+    }
+    if (request.method === "GET" && url.pathname === "/api/app/latest-release") {
+      try {
+        return await handleLatestRelease(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Release check failed" }, 502);
+      }
+    }
+    if (request.method === "GET" && url.pathname === "/api/app/download-apk") {
+      try {
+        return await handleDownloadApk(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "APK download failed" }, 502);
+      }
     }
 
     if (request.method !== "POST") {
@@ -859,6 +1102,11 @@ export default {
   },
 
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runScheduledDailyReminders(env));
+    ctx.waitUntil(
+      Promise.all([
+        runScheduledDailyReminders(env),
+        checkAndBroadcastNewRelease(env),
+      ])
+    );
   },
 };

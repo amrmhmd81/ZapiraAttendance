@@ -519,4 +519,51 @@ class AppLocalizationsAr extends AppLocalizations {
   String shareLinkCodeMessage(String code, String link) {
     return 'افتح حضور الزبيرة على جهازك التاني بكود الربط: $code\n$link';
   }
+
+  @override
+  String get dayOffTomorrowTitle => 'مفيش محاضرات بكرة!';
+
+  @override
+  String get dayOffTomorrowSubtitle =>
+      'مفيش محاضرات أو سكاشن متسجلة بكرة، عشان كده التصويت والإشعارات متوقفة ليوم بكرة.';
+
+  @override
+  String get noReminderNoClasses =>
+      'الإشعارات بتتبعت فقط لما يكون فيه محاضرات أو سكاشن بكرة.';
+
+  @override
+  String appUpdateAvailableTitle(String version) {
+    return 'تحديث جديد متاح (v$version)';
+  }
+
+  @override
+  String appUpdateCurrentVersion(String version) {
+    return 'الإصدار الحالي: v$version';
+  }
+
+  @override
+  String get appUpdateNow => 'تحديث الآن';
+
+  @override
+  String get appUpdateLater => 'لاحقاً';
+
+  @override
+  String appUpdateDownloading(int percent) {
+    return 'جاري تحميل التحديث... $percent%';
+  }
+
+  @override
+  String get appUpdateInstalling => 'جاري فتح التثبيت...';
+
+  @override
+  String get appUpdateFailed => 'حصل خطأ أثناء تحميل التحديث، جرب تاني.';
+
+  @override
+  String get checkForUpdates => 'التحقق من التحديثات';
+
+  @override
+  String get appUpToDate => 'أنت على أحدث إصدار بالفعل!';
+
+  @override
+  String get appVersionTitle => 'تحديثات التطبيق';
 }

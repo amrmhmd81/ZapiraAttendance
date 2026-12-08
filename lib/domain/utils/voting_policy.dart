@@ -2,14 +2,22 @@ import '../models/class_session.dart';
 import '../models/group_model.dart';
 import 'date_key_utils.dart';
 
+enum VotingBlockReason {
+  none,
+  noSessions,
+  outsideWindow,
+}
+
 class VotingPolicyResult {
   const VotingPolicyResult({
     required this.canVote,
+    required this.reason,
     required this.windowStart,
     required this.windowEnd,
   });
 
   final bool canVote;
+  final VotingBlockReason reason;
   final DateTime windowStart;
   final DateTime windowEnd;
 }
@@ -20,9 +28,8 @@ class VotingPolicy {
   /// Evaluates whether voting is currently open for [targetDate] according to
   /// the group's admin-configured voting rules.
   ///
-  /// Default mode ([VotingWindowMode.dayBefore]):
-  /// Members can vote ONLY on the day before [targetDate] up to
-  /// [GroupModel.votingCutoffHour]:[GroupModel.votingCutoffMinute].
+  /// Voting is ONLY allowed on days that actually have at least one scheduled
+  /// lecture or section ([daySessions] is non-empty).
   static VotingPolicyResult evaluate({
     required GroupModel group,
     required DateTime targetDate,
@@ -31,6 +38,16 @@ class VotingPolicy {
   }) {
     final current = now ?? DateTime.now();
     final targetDay = DateKeyUtils.dateOnly(targetDate);
+
+    if (daySessions.isEmpty) {
+      return VotingPolicyResult(
+        canVote: false,
+        reason: VotingBlockReason.noSessions,
+        windowStart: targetDay,
+        windowEnd: targetDay,
+      );
+    }
+
     final cutoffH = group.votingCutoffHour.clamp(0, 23);
     final cutoffM = group.votingCutoffMinute.clamp(0, 59);
 
@@ -46,8 +63,11 @@ class VotingPolicy {
           cutoffM,
           59,
         );
+        final open = !current.isBefore(start) && !current.isAfter(end);
         return VotingPolicyResult(
-          canVote: !current.isBefore(start) && !current.isAfter(end),
+          canVote: open,
+          reason:
+              open ? VotingBlockReason.none : VotingBlockReason.outsideWindow,
           windowStart: start,
           windowEnd: end,
         );
@@ -67,19 +87,20 @@ class VotingPolicy {
           cutoffM,
           59,
         );
+        final open = !current.isBefore(start) && !current.isAfter(end);
         return VotingPolicyResult(
-          canVote: !current.isBefore(start) && !current.isAfter(end),
+          canVote: open,
+          reason:
+              open ? VotingBlockReason.none : VotingBlockReason.outsideWindow,
           windowStart: start,
           windowEnd: end,
         );
 
       case VotingWindowMode.hoursBefore:
         final hours = group.votingWindowValue.clamp(1, 168);
-        final earliestMinutes = daySessions.isEmpty
-            ? 9 * 60
-            : daySessions
-                .map((s) => s.startMinutes)
-                .reduce((a, b) => a < b ? a : b);
+        final earliestMinutes = daySessions
+            .map((s) => s.startMinutes)
+            .reduce((a, b) => a < b ? a : b);
         final sessionStart = DateTime(
           targetDay.year,
           targetDay.month,
@@ -88,8 +109,11 @@ class VotingPolicy {
           earliestMinutes % 60,
         );
         final start = sessionStart.subtract(Duration(hours: hours));
+        final open = !current.isBefore(start) && !current.isAfter(sessionStart);
         return VotingPolicyResult(
-          canVote: !current.isBefore(start) && !current.isAfter(sessionStart),
+          canVote: open,
+          reason:
+              open ? VotingBlockReason.none : VotingBlockReason.outsideWindow,
           windowStart: start,
           windowEnd: sessionStart,
         );
@@ -104,8 +128,11 @@ class VotingPolicy {
           59,
           59,
         );
+        final open = !current.isAfter(end);
         return VotingPolicyResult(
-          canVote: !current.isAfter(end),
+          canVote: open,
+          reason:
+              open ? VotingBlockReason.none : VotingBlockReason.outsideWindow,
           windowStart: start,
           windowEnd: end,
         );

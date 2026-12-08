@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:zapira_attendance/data/repositories/group_repository.dart';
+import 'package:zapira_attendance/data/services/notification_service.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
 import 'package:zapira_attendance/ui/features/group/view_models/group_detail_view_model.dart';
@@ -29,6 +30,8 @@ class GroupWorkspaceScreen extends StatelessWidget {
         groupId: groupId,
         currentUser: guest,
         repository: ctx.read<GroupRepository>(),
+        notificationService: ctx.read<NotificationService>(),
+        localeCode: appVm.locale.languageCode,
       ),
       child: const _GroupWorkspaceBody(),
     );

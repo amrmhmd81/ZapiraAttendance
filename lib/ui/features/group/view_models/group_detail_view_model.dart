@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:zapira_attendance/data/repositories/group_repository.dart';
+import 'package:zapira_attendance/data/services/notification_service.dart';
 import 'package:zapira_attendance/domain/models/attendance_vote.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
 import 'package:zapira_attendance/domain/models/group_member.dart';
@@ -30,7 +31,11 @@ class GroupDetailViewModel extends ChangeNotifier {
     required this.groupId,
     required this.currentUser,
     required GroupRepository repository,
-  }) : _repo = repository {
+    NotificationService? notificationService,
+    String localeCode = 'ar',
+  })  : _repo = repository,
+        _notifications = notificationService,
+        _localeCode = localeCode {
     _selectedDate = DateKeyUtils.tomorrow();
     _init();
   }
@@ -38,6 +43,8 @@ class GroupDetailViewModel extends ChangeNotifier {
   final String groupId;
   final GuestUser currentUser;
   final GroupRepository _repo;
+  final NotificationService? _notifications;
+  final String _localeCode;
 
   GroupModel? _group;
   GroupModel? get group => _group;
@@ -81,6 +88,7 @@ class GroupDetailViewModel extends ChangeNotifier {
       if (g != null && g.isAdmin(currentUser.uid) && !wasAdmin) {
         _bindAdminStreams();
       }
+      _syncLocalReminders();
       notifyListeners();
     });
 
@@ -91,6 +99,7 @@ class GroupDetailViewModel extends ChangeNotifier {
 
     _sessionsSub = _repo.streamSessions(groupId).listen((s) {
       _sessions = s;
+      _syncLocalReminders();
       notifyListeners();
     });
 
@@ -142,11 +151,26 @@ class GroupDetailViewModel extends ChangeNotifier {
 
   List<ClassSession> get selectedDateSessions => sessionsForDate(_selectedDate);
 
+  void _syncLocalReminders() {
+    final g = _group;
+    final notifications = _notifications;
+    if (g == null || notifications == null) return;
+    notifications.syncGroupClassReminders(
+      groupId: g.id,
+      groupName: g.name,
+      hour: g.notificationHour,
+      minute: g.notificationMinute,
+      sessions: _sessions,
+      localeCode: _localeCode,
+    );
+  }
+
   VotingPolicyResult evaluateVotingForDate(DateTime date, [DateTime? now]) {
     final g = _group;
     if (g == null) {
       return VotingPolicyResult(
         canVote: false,
+        reason: VotingBlockReason.outsideWindow,
         windowStart: DateTime.now(),
         windowEnd: DateTime.now(),
       );

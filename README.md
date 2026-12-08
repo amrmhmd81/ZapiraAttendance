@@ -1,6 +1,6 @@
 # ZapiraAttendance • حضور الزبيرة
 
-[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.0.0-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/amrmhmd81/ZapiraAttendance/releases/latest/download/ZapiraAttendance.apk)
+[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.1.0-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/amrmhmd81/ZapiraAttendance/releases/latest/download/ZapiraAttendance.apk)
 [![Open Live Web App](https://img.shields.io/badge/Open_Web_App-Live-5B6CF9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://zapira-attendance-81.web.app)
 [![Latest Releases](https://img.shields.io/badge/GitHub_Releases-All_Versions-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/amrmhmd81/ZapiraAttendance/releases/latest)
 

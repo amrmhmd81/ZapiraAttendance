@@ -213,16 +213,7 @@ class AppViewModel extends ChangeNotifier {
       final nextIds = userGroups.map((g) => g.id).toSet();
       _groups = userGroups;
 
-      // Sync offline-safe Android daily reminders for all active groups
-      for (final g in userGroups) {
-        _notifications.scheduleDailyGroupReminder(
-          groupId: g.id,
-          groupName: g.name,
-          hour: g.notificationHour,
-          minute: g.notificationMinute,
-          localeCode: _locale.languageCode,
-        );
-      }
+      // Cancel local Android reminders for any removed/left groups
       for (final removedId in previousIds.difference(nextIds)) {
         _notifications.cancelGroupReminder(removedId);
       }

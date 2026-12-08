@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+import '../../domain/models/class_session.dart';
+import '../../domain/utils/date_key_utils.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -126,67 +128,90 @@ class NotificationService {
     return false;
   }
 
-  /// Schedules a daily local Android reminder at the group's configured
-  /// notification hour/minute as an offline-safe backup alongside FCM push.
-  Future<void> scheduleDailyGroupReminder({
+  static const int _localReminderWindowDays = 14;
+
+  int _groupBaseNotificationId(String groupId) {
+    return (groupId.hashCode.abs() % 50000) * 20;
+  }
+
+  /// Schedules Android local reminders ONLY for upcoming evenings where the
+  /// following day actually has at least one scheduled lecture or section.
+  /// Clears any stale reminders for days without classes.
+  Future<void> syncGroupClassReminders({
     required String groupId,
     required String groupName,
     required int hour,
     required int minute,
+    required List<ClassSession> sessions,
     required String localeCode,
   }) async {
-    if (kIsWeb || !isAuthorized) return;
+    if (kIsWeb) return;
     try {
+      await cancelGroupReminder(groupId);
+      if (!isAuthorized || sessions.isEmpty) return;
+
       _ensureTimezoneInitialized();
-      final notifId = groupId.hashCode.abs() % 100000;
+      final baseId = _groupBaseNotificationId(groupId);
       final now = tz.TZDateTime.now(tz.local);
-      var scheduled = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        hour.clamp(0, 23),
-        minute.clamp(0, 59),
-      );
-      if (scheduled.isBefore(now)) {
-        scheduled = scheduled.add(const Duration(days: 1));
-      }
 
-      final title = localeCode == 'en'
-          ? 'ZapiraAttendance • $groupName'
-          : 'حضور الزبيرة • $groupName';
-      final body = localeCode == 'en'
-          ? 'Check tomorrow’s classes and confirm if you’re attending!'
-          : 'شوف جدول بكرة وأكد للشلة هتحضر ولا لا!';
+      for (var dayOffset = 0; dayOffset < _localReminderWindowDays; dayOffset++) {
+        final notifyDay = DateKeyUtils.dateOnly(
+          DateTime(now.year, now.month, now.day).add(Duration(days: dayOffset)),
+        );
+        final classDay = notifyDay.add(const Duration(days: 1));
+        final classCount =
+            sessions.where((s) => s.occursOnDate(classDay)).length;
+        if (classCount == 0) continue;
 
-      await _localNotifications.zonedSchedule(
-        notifId,
-        title,
-        body,
-        scheduled,
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _androidChannelId,
-            _androidChannelName,
-            channelDescription: _androidChannelDesc,
-            importance: Importance.high,
-            priority: Priority.high,
-            icon: '@mipmap/ic_launcher',
+        final scheduled = tz.TZDateTime(
+          tz.local,
+          notifyDay.year,
+          notifyDay.month,
+          notifyDay.day,
+          hour.clamp(0, 23),
+          minute.clamp(0, 59),
+        );
+        if (!scheduled.isAfter(now)) continue;
+
+        final title = localeCode == 'en'
+            ? 'ZapiraAttendance • $groupName'
+            : 'حضور الزبيرة • $groupName';
+        final body = localeCode == 'en'
+            ? 'You have $classCount class(es) tomorrow! Tap to confirm if you’re attending.'
+            : 'بكرة عندكم $classCount محاضرة/سكشن! ادخل أكد هتحضر ولا لا.';
+
+        await _localNotifications.zonedSchedule(
+          baseId + dayOffset,
+          title,
+          body,
+          scheduled,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              _androidChannelId,
+              _androidChannelName,
+              channelDescription: _androidChannelDesc,
+              importance: Importance.high,
+              priority: Priority.high,
+              icon: '@mipmap/ic_launcher',
+            ),
           ),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
     } catch (e) {
-      debugPrint('NotificationService scheduleDailyGroupReminder error: $e');
+      debugPrint('NotificationService syncGroupClassReminders error: $e');
     }
   }
 
   Future<void> cancelGroupReminder(String groupId) async {
     if (kIsWeb) return;
     try {
-      final notifId = groupId.hashCode.abs() % 100000;
-      await _localNotifications.cancel(notifId);
+      final baseId = _groupBaseNotificationId(groupId);
+      // Cancel legacy single ID + all 14 upcoming day slots
+      await _localNotifications.cancel(groupId.hashCode.abs() % 100000);
+      for (var i = 0; i < _localReminderWindowDays; i++) {
+        await _localNotifications.cancel(baseId + i);
+      }
     } catch (e) {
       debugPrint('NotificationService cancelGroupReminder error: $e');
     }

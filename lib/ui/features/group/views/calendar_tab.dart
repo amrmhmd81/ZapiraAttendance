@@ -368,11 +368,13 @@ class _CalendarTabState extends State<CalendarTab> {
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        AttendanceRosterWidget(
-          rows: rows,
-          currentUid: vm.currentUser.uid,
-        ),
+        if (sessions.isNotEmpty || votes.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          AttendanceRosterWidget(
+            rows: rows,
+            currentUid: vm.currentUser.uid,
+          ),
+        ],
       ],
     );
   }

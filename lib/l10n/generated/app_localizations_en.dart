@@ -521,4 +521,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareLinkCodeMessage(String code, String link) {
     return 'Open ZapiraAttendance on your other device with this link code: $code\n$link';
   }
+
+  @override
+  String get dayOffTomorrowTitle => 'No classes tomorrow!';
+
+  @override
+  String get dayOffTomorrowSubtitle =>
+      'There are no lectures or sections scheduled for tomorrow, so voting and reminders are paused.';
+
+  @override
+  String get noReminderNoClasses =>
+      'Reminders are only sent when classes are scheduled for tomorrow.';
+
+  @override
+  String appUpdateAvailableTitle(String version) {
+    return 'Update Available (v$version)';
+  }
+
+  @override
+  String appUpdateCurrentVersion(String version) {
+    return 'Current version: v$version';
+  }
+
+  @override
+  String get appUpdateNow => 'Update Now';
+
+  @override
+  String get appUpdateLater => 'Later';
+
+  @override
+  String appUpdateDownloading(int percent) {
+    return 'Downloading update... $percent%';
+  }
+
+  @override
+  String get appUpdateInstalling => 'Opening installer...';
+
+  @override
+  String get appUpdateFailed => 'Couldn\'t download update. Please try again.';
+
+  @override
+  String get checkForUpdates => 'Check for Updates';
+
+  @override
+  String get appUpToDate => 'You\'re on the latest version!';
+
+  @override
+  String get appVersionTitle => 'App Updates';
 }

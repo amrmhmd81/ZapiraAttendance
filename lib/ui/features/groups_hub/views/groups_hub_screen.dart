@@ -1,15 +1,49 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:zapira_attendance/data/repositories/group_repository.dart';
+import 'package:zapira_attendance/data/services/app_update_service.dart';
 import 'package:zapira_attendance/domain/models/group_model.dart';
 import 'package:zapira_attendance/domain/models/join_request.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
+import 'package:zapira_attendance/ui/core/widgets/app_update_dialog.dart';
 import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 
-class GroupsHubScreen extends StatelessWidget {
+class GroupsHubScreen extends StatefulWidget {
   const GroupsHubScreen({super.key});
+
+  @override
+  State<GroupsHubScreen> createState() => _GroupsHubScreenState();
+}
+
+class _GroupsHubScreenState extends State<GroupsHubScreen> {
+  static bool _checkedUpdateThisSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_checkedUpdateThisSession && !kIsWeb) {
+      _checkedUpdateThisSession = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdates());
+    }
+  }
+
+  Future<void> _checkUpdates() async {
+    if (!mounted) return;
+    final updateService = context.read<AppUpdateService>();
+    final release = await updateService.checkForUpdate();
+    if (release == null || !mounted) return;
+    final currentVersion = await updateService.getCurrentVersion();
+    if (!mounted) return;
+    await AppUpdateDialog.show(
+      context,
+      release: release,
+      currentVersion: currentVersion,
+      updateService: updateService,
+    );
+  }
 
   Future<void> _showCreateGroupDialog(BuildContext context) async {
     final l10n = AppLocalizations.of(context);

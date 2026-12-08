@@ -332,9 +332,10 @@ class _AdminTabState extends State<AdminTab> {
                           ),
                         ),
                         FilledButton.tonalIcon(
-                          onPressed: _sendingReminder
-                              ? null
-                              : () => _sendReminderNow(vm, group),
+                          onPressed:
+                              (_sendingReminder || vm.tomorrowSessions.isEmpty)
+                                  ? null
+                                  : () => _sendReminderNow(vm, group),
                           icon: _sendingReminder
                               ? const SizedBox(
                                   width: 16,
@@ -348,6 +349,15 @@ class _AdminTabState extends State<AdminTab> {
                         ),
                       ],
                     ),
+                    if (vm.tomorrowSessions.isEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.noReminderNoClasses,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     const Divider(),
                     const SizedBox(height: 18),

@@ -1057,6 +1057,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open ZapiraAttendance on your other device with this link code: {code}\n{link}'**
   String shareLinkCodeMessage(String code, String link);
+
+  /// No description provided for @dayOffTomorrowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes tomorrow!'**
+  String get dayOffTomorrowTitle;
+
+  /// No description provided for @dayOffTomorrowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no lectures or sections scheduled for tomorrow, so voting and reminders are paused.'**
+  String get dayOffTomorrowSubtitle;
+
+  /// No description provided for @noReminderNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders are only sent when classes are scheduled for tomorrow.'**
+  String get noReminderNoClasses;
+
+  /// No description provided for @appUpdateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Available (v{version})'**
+  String appUpdateAvailableTitle(String version);
+
+  /// No description provided for @appUpdateCurrentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: v{version}'**
+  String appUpdateCurrentVersion(String version);
+
+  /// No description provided for @appUpdateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Now'**
+  String get appUpdateNow;
+
+  /// No description provided for @appUpdateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get appUpdateLater;
+
+  /// No description provided for @appUpdateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update... {percent}%'**
+  String appUpdateDownloading(int percent);
+
+  /// No description provided for @appUpdateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening installer...'**
+  String get appUpdateInstalling;
+
+  /// No description provided for @appUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download update. Please try again.'**
+  String get appUpdateFailed;
+
+  /// No description provided for @checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Updates'**
+  String get checkForUpdates;
+
+  /// No description provided for @appUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the latest version!'**
+  String get appUpToDate;
+
+  /// No description provided for @appVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Updates'**
+  String get appVersionTitle;
 }
 
 class _AppLocalizationsDelegate

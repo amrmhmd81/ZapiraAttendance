@@ -248,5 +248,39 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dayOffTomorrowTitle": "No classes tomorrow!",
+  "dayOffTomorrowSubtitle": "There are no lectures or sections scheduled for tomorrow, so voting and reminders are paused.",
+  "noReminderNoClasses": "Reminders are only sent when classes are scheduled for tomorrow.",
+  "appUpdateAvailableTitle": "Update Available (v{version})",
+  "@appUpdateAvailableTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateCurrentVersion": "Current version: v{version}",
+  "@appUpdateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateNow": "Update Now",
+  "appUpdateLater": "Later",
+  "appUpdateDownloading": "Downloading update... {percent}%",
+  "@appUpdateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateInstalling": "Opening installer...",
+  "appUpdateFailed": "Couldn't download update. Please try again.",
+  "checkForUpdates": "Check for Updates",
+  "appUpToDate": "You're on the latest version!",
+  "appVersionTitle": "App Updates"
 }

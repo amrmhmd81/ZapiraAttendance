@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/repositories/group_repository.dart';
 import 'data/repositories/guest_auth_repository.dart';
+import 'data/services/app_update_service.dart';
 import 'data/services/local_prefs_service.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/push_api_service.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   final pushApiService = PushApiService();
   final groupRepo = GroupRepository(pushApiService: pushApiService);
   final notificationService = NotificationService();
+  final appUpdateService = AppUpdateService();
 
   final appViewModel = AppViewModel(
     prefsService: prefsService,
@@ -51,6 +53,8 @@ Future<void> main() async {
       providers: [
         Provider<GuestAuthRepository>.value(value: authRepo),
         Provider<GroupRepository>.value(value: groupRepo),
+        Provider<NotificationService>.value(value: notificationService),
+        Provider<AppUpdateService>.value(value: appUpdateService),
         ChangeNotifierProvider<AppViewModel>.value(value: appViewModel),
       ],
       child: ZapiraAttendanceApp(appViewModel: appViewModel),

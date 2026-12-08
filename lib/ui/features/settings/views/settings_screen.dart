@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:zapira_attendance/data/services/app_update_service.dart';
 import 'package:zapira_attendance/data/services/push_api_service.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
+import 'package:zapira_attendance/ui/core/widgets/app_update_dialog.dart';
 import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -21,6 +23,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _selectedColor = 0;
   bool _savingProfile = false;
   bool _generatingLinkCode = false;
+  bool _checkingUpdates = false;
+  String _currentVersion = '';
   DeviceLinkCodeResult? _linkCodeResult;
 
   @override
@@ -30,6 +34,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (guest != null) {
       _nameCtrl.text = guest.displayName;
       _selectedColor = guest.avatarColor;
+    }
+    _loadCurrentVersion();
+  }
+
+  Future<void> _loadCurrentVersion() async {
+    final v = await context.read<AppUpdateService>().getCurrentVersion();
+    if (mounted) setState(() => _currentVersion = v);
+  }
+
+  Future<void> _checkForUpdates() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _checkingUpdates = true);
+    try {
+      final updateService = context.read<AppUpdateService>();
+      final release = await updateService.checkForUpdate();
+      if (!mounted) return;
+      if (release != null) {
+        await AppUpdateDialog.show(
+          context,
+          release: release,
+          currentVersion: _currentVersion.isEmpty ? '1.1.0' : _currentVersion,
+          updateService: updateService,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.appUpToDate)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checkingUpdates = false);
     }
   }
 
@@ -453,6 +487,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 appVm.requestNotificationsPermission(),
                             child: Text(l10n.enableNotifications),
                           ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    leading: Icon(
+                      Icons.system_update_rounded,
+                      color: cs.primary,
+                    ),
+                    title: Text(
+                      l10n.appVersionTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      l10n.appUpdateCurrentVersion(
+                        _currentVersion.isEmpty ? '1.1.0' : _currentVersion,
+                      ),
+                    ),
+                    trailing: FilledButton.tonal(
+                      onPressed: _checkingUpdates ? null : _checkForUpdates,
+                      child: _checkingUpdates
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.checkForUpdates),
+                    ),
                   ),
                 ),
               ],

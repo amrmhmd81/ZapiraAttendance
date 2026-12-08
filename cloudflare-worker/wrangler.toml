@@ -5,6 +5,7 @@ compatibility_date = "2025-05-01"
 [vars]
 FIREBASE_PROJECT_ID = "zapira-attendance-81"
 WEB_APP_URL = "https://zapira-attendance-81.web.app"
+GITHUB_REPO = "amrmhmd81/ZapiraAttendance"
 
 [triggers]
 # Runs every 15 minutes on Cloudflare Workers Free Tier

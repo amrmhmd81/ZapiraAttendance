@@ -108,76 +108,127 @@ class _OverviewTabState extends State<OverviewTab> {
                 ),
               ),
 
-            // Hero Vote Card for Tomorrow
-            Card(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    colors: [
-                      cs.primary.withValues(alpha: 0.12),
-                      cs.secondary.withValues(alpha: 0.05),
-                    ],
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                  ),
-                ),
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: cs.primary.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.wb_sunny_rounded,
-                                size: 16,
-                                color: cs.primary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${l10n.tomorrow} • ${DateKeyUtils.formatReadableDate(tomorrow, locale)}',
-                                style: TextStyle(
-                                  color: cs.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
+            // Hero Card for Tomorrow (only shows voting when tomorrow has classes!)
+            if (tomorrowSessions.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${l10n.tomorrow} • ${DateKeyUtils.formatReadableDate(tomorrow, locale)}',
+                          style: TextStyle(
+                            color: cs.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
-                        const Spacer(),
-                        if (myVote != null)
-                          AttendanceBadge(status: myVote.status),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.tomorrowVoteTitle,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (tomorrowSessions.isEmpty)
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: cs.secondaryContainer.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.event_available_rounded,
+                          size: 36,
+                          color: cs.secondary,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       Text(
-                        l10n.noClassesTomorrow,
+                        l10n.dayOffTomorrowTitle,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.dayOffTomorrowSubtitle,
+                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: cs.onSurfaceVariant,
                         ),
-                      )
-                    else
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              Card(
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      colors: [
+                        cs.primary.withValues(alpha: 0.12),
+                        cs.secondary.withValues(alpha: 0.05),
+                      ],
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cs.primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.wb_sunny_rounded,
+                                  size: 16,
+                                  color: cs.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${l10n.tomorrow} • ${DateKeyUtils.formatReadableDate(tomorrow, locale)}',
+                                  style: TextStyle(
+                                    color: cs.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          if (myVote != null)
+                            AttendanceBadge(status: myVote.status),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.tomorrowVoteTitle,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -221,101 +272,100 @@ class _OverviewTabState extends State<OverviewTab> {
                           );
                         }).toList(),
                       ),
-                    const SizedBox(height: 18),
-                    if (policy.canVote) ...[
-                      TextField(
-                        controller: _noteCtrl,
-                        maxLength: 140,
-                        decoration: InputDecoration(
-                          labelText: l10n.addOptionalNote,
-                          hintText: l10n.noteHint,
-                          counterText: '',
-                          prefixIcon: const Icon(Icons.edit_note_rounded),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.attendedGreen,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 15,
-                                ),
-                              ),
-                              onPressed: _submittingVote
-                                  ? null
-                                  : () => _vote(
-                                        vm,
-                                        tomorrow,
-                                        AttendanceStatus.attending,
-                                      ),
-                              icon: const Icon(Icons.check_circle_rounded),
-                              label: Text(l10n.voteAttending),
-                            ),
+                      const SizedBox(height: 18),
+                      if (policy.canVote) ...[
+                        TextField(
+                          controller: _noteCtrl,
+                          maxLength: 140,
+                          decoration: InputDecoration(
+                            labelText: l10n.addOptionalNote,
+                            hintText: l10n.noteHint,
+                            counterText: '',
+                            prefixIcon: const Icon(Icons.edit_note_rounded),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.absentRed,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 15,
-                                ),
-                              ),
-                              onPressed: _submittingVote
-                                  ? null
-                                  : () => _vote(
-                                        vm,
-                                        tomorrow,
-                                        AttendanceStatus.absent,
-                                      ),
-                              icon: const Icon(Icons.cancel_rounded),
-                              label: Text(l10n.voteAbsent),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainer,
-                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Row(
+                        const SizedBox(height: 14),
+                        Row(
                           children: [
-                            Icon(
-                              Icons.lock_clock_rounded,
-                              color: cs.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                '${l10n.votingClosed} — ${l10n.votingNotOpenYet}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: cs.onSurfaceVariant,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.attendedGreen,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
                                 ),
+                                onPressed: _submittingVote
+                                    ? null
+                                    : () => _vote(
+                                          vm,
+                                          tomorrow,
+                                          AttendanceStatus.attending,
+                                        ),
+                                icon: const Icon(Icons.check_circle_rounded),
+                                label: Text(l10n.voteAttending),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.absentRed,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                ),
+                                onPressed: _submittingVote
+                                    ? null
+                                    : () => _vote(
+                                          vm,
+                                          tomorrow,
+                                          AttendanceStatus.absent,
+                                        ),
+                                icon: const Icon(Icons.cancel_rounded),
+                                label: Text(l10n.voteAbsent),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                  ],
+                      ] else
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.lock_clock_rounded,
+                                color: cs.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  '${l10n.votingClosed} — ${l10n.votingNotOpenYet}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 22),
-
-            // Tomorrow's Attendance Roster (List / Grid toggleable)
-            AttendanceRosterWidget(
-              rows: rows,
-              currentUid: vm.currentUser.uid,
-            ),
+              const SizedBox(height: 22),
+              // Tomorrow's Attendance Roster (List / Grid toggleable)
+              AttendanceRosterWidget(
+                rows: rows,
+                currentUid: vm.currentUser.uid,
+              ),
+            ],
           ],
         ),
       ),
