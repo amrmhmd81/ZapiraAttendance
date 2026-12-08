@@ -32,12 +32,17 @@
                     android:scheme="https"
                     android:host="zapira-attendance-81.web.app"
                     android:pathPrefix="/join" />
+                <data
+                    android:scheme="https"
+                    android:host="zapira-attendance-81.web.app"
+                    android:pathPrefix="/link" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="zapira" android:host="join" />
+                <data android:scheme="zapira" android:host="link" />
             </intent-filter>
         </activity>
 

@@ -985,6 +985,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request to join \"{groupName}\" as {name}'**
   String invitePreviewSubtitle(String groupName, String name);
+
+  /// No description provided for @linkDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Another Device'**
+  String get linkDeviceTitle;
+
+  /// No description provided for @linkDeviceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your same name, gangs, and notifications across phone and browser without duplicating your profile.'**
+  String get linkDeviceSubtitle;
+
+  /// No description provided for @generateLinkCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Link Code'**
+  String get generateLinkCode;
+
+  /// No description provided for @linkCodeReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code on your other device (valid for 10 min, single-use):'**
+  String get linkCodeReadyHint;
+
+  /// No description provided for @alreadyHaveDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Already using another device? Link it'**
+  String get alreadyHaveDevice;
+
+  /// No description provided for @enterLinkCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Link Code'**
+  String get enterLinkCode;
+
+  /// No description provided for @enterLinkCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 6-character code or paste link'**
+  String get enterLinkCodeHint;
+
+  /// No description provided for @linkDeviceNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Link This Device'**
+  String get linkDeviceNow;
+
+  /// No description provided for @linkCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Link code is invalid or expired. Please generate a new one.'**
+  String get linkCodeInvalid;
+
+  /// No description provided for @deviceLinkedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Device linked! Your profile and gangs are synced.'**
+  String get deviceLinkedSuccess;
+
+  /// No description provided for @openLinkCodeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code from another device'**
+  String get openLinkCodeScreen;
+
+  /// No description provided for @shareLinkCodeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ZapiraAttendance on your other device with this link code: {code}\n{link}'**
+  String shareLinkCodeMessage(String code, String link);
 }
 
 class _AppLocalizationsDelegate

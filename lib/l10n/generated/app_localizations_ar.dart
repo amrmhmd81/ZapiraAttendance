@@ -477,4 +477,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String invitePreviewSubtitle(String groupName, String name) {
     return 'طلب انضمام لشلة \"$groupName\" باسم $name';
   }
+
+  @override
+  String get linkDeviceTitle => 'ربط جهاز تاني';
+
+  @override
+  String get linkDeviceSubtitle =>
+      'استخدم نفس الاسم والشِلل والإشعارات على الموبايل والمتصفح معاً بدون ما يتكرر اسمك.';
+
+  @override
+  String get generateLinkCode => 'إنشاء كود ربط';
+
+  @override
+  String get linkCodeReadyHint =>
+      'ادخل الكود ده على الجهاز التاني (صالح 10 دقايق للاستخدام مرة واحدة فقط):';
+
+  @override
+  String get alreadyHaveDevice => 'عندي جلسة على جهاز تاني؟ اربط جهازك';
+
+  @override
+  String get enterLinkCode => 'كود ربط الجهاز';
+
+  @override
+  String get enterLinkCodeHint => 'اكتب الكود من 6 حروف أو الصق رابط الربط';
+
+  @override
+  String get linkDeviceNow => 'ربط الجهاز الآن';
+
+  @override
+  String get linkCodeInvalid =>
+      'كود الربط غير صحيح أو انتهت صلاحيته، أنشئ كود جديد وجرب تاني.';
+
+  @override
+  String get deviceLinkedSuccess =>
+      'تم ربط جهازك بنجاح! اسمك وشِللك متزامنين دلوقتي.';
+
+  @override
+  String get openLinkCodeScreen => 'إدخال كود من جهاز تاني';
+
+  @override
+  String shareLinkCodeMessage(String code, String link) {
+    return 'افتح حضور الزبيرة على جهازك التاني بكود الربط: $code\n$link';
+  }
 }

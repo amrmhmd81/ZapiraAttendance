@@ -44,16 +44,24 @@ class DateKeyUtils {
   }
 
   static String extractInviteCode(String rawInput) {
+    return _extractPathCode(rawInput, 'join');
+  }
+
+  static String extractLinkCode(String rawInput) {
+    return _extractPathCode(rawInput, 'link');
+  }
+
+  static String _extractPathCode(String rawInput, String segment) {
     final trimmed = rawInput.trim();
     if (trimmed.isEmpty) return '';
 
     final uri = Uri.tryParse(trimmed);
     if (uri != null && uri.pathSegments.isNotEmpty) {
-      final joinIdx = uri.pathSegments.indexOf('join');
-      if (joinIdx != -1 && joinIdx + 1 < uri.pathSegments.length) {
-        return uri.pathSegments[joinIdx + 1].trim().toUpperCase();
+      final idx = uri.pathSegments.indexOf(segment);
+      if (idx != -1 && idx + 1 < uri.pathSegments.length) {
+        return uri.pathSegments[idx + 1].trim().toUpperCase();
       }
-      if (uri.scheme == 'zapira' && uri.host == 'join') {
+      if (uri.scheme == 'zapira' && uri.host == segment) {
         return uri.pathSegments.first.trim().toUpperCase();
       }
     }

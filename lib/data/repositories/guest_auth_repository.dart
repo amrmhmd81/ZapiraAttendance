@@ -34,6 +34,11 @@ class GuestAuthRepository {
     return guest;
   }
 
+  Future<GuestUser?> signInWithCustomToken(String customToken) async {
+    await _auth.signInWithCustomToken(customToken);
+    return fetchCurrentGuest();
+  }
+
   Stream<GuestUser?> streamGuest(String uid) {
     return _usersRef.doc(uid).snapshots().map((doc) {
       if (!doc.exists) return null;

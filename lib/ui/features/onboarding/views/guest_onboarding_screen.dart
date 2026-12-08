@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
@@ -229,6 +230,14 @@ class _GuestOnboardingScreenState extends State<GuestOnboardingScreen> {
                                       )
                                     : const Icon(Icons.arrow_forward_rounded),
                                 label: Text(l10n.continueAsGuest),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: _isSaving
+                                    ? null
+                                    : () => context.push('/link'),
+                                icon: const Icon(Icons.devices_rounded),
+                                label: Text(l10n.alreadyHaveDevice),
                               ),
                             ],
                           ),

@@ -226,5 +226,27 @@
         "type": "String"
       }
     }
+  },
+  "linkDeviceTitle": "Link Another Device",
+  "linkDeviceSubtitle": "Use your same name, gangs, and notifications across phone and browser without duplicating your profile.",
+  "generateLinkCode": "Generate Link Code",
+  "linkCodeReadyHint": "Enter this code on your other device (valid for 10 min, single-use):",
+  "alreadyHaveDevice": "Already using another device? Link it",
+  "enterLinkCode": "Device Link Code",
+  "enterLinkCodeHint": "Enter 6-character code or paste link",
+  "linkDeviceNow": "Link This Device",
+  "linkCodeInvalid": "Link code is invalid or expired. Please generate a new one.",
+  "deviceLinkedSuccess": "Device linked! Your profile and gangs are synced.",
+  "openLinkCodeScreen": "Enter code from another device",
+  "shareLinkCodeMessage": "Open ZapiraAttendance on your other device with this link code: {code}\n{link}",
+  "@shareLinkCodeMessage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -3,6 +3,19 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../domain/utils/date_key_utils.dart';
+
+class DeviceLinkCodeResult {
+  const DeviceLinkCodeResult({
+    required this.code,
+    required this.linkUrl,
+    required this.expiresInSeconds,
+  });
+
+  final String code;
+  final String linkUrl;
+  final int expiresInSeconds;
+}
 
 /// Calls the free Cloudflare Worker push server (`cloudflare-worker/`) using
 /// the caller's Firebase Auth ID token for authentication.
@@ -55,6 +68,59 @@ class PushApiService {
       'body': body,
       'dateKey': dateKey,
     });
+  }
+
+  Future<DeviceLinkCodeResult> createDeviceLinkCode() async {
+    if (!isConfigured) {
+      throw StateError('Push API base URL is not configured.');
+    }
+    final token = await _auth.currentUser?.getIdToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Not signed in.');
+    }
+
+    final uri = Uri.parse('$_baseUrl/api/auth/create-link-code');
+    final res = await _client
+        .post(
+          uri,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw StateError('Failed to create link code (${res.statusCode})');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return DeviceLinkCodeResult(
+      code: data['code'] as String,
+      linkUrl: data['linkUrl'] as String,
+      expiresInSeconds: (data['expiresInSeconds'] as num?)?.toInt() ?? 600,
+    );
+  }
+
+  Future<String?> redeemDeviceLinkCode(String rawInput) async {
+    if (!isConfigured) return null;
+    final code = DateKeyUtils.extractLinkCode(rawInput);
+    if (code.length < 6) return null;
+
+    final uri = Uri.parse('$_baseUrl/api/auth/redeem-link-code');
+    final res = await _client
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'code': code}),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      return null;
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return data['customToken'] as String?;
   }
 
   Future<void> _post(String path, Map<String, dynamic> payload) async {

@@ -5,6 +5,7 @@ import '../../../data/repositories/group_repository.dart';
 import '../../../data/repositories/guest_auth_repository.dart';
 import '../../../data/services/local_prefs_service.dart';
 import '../../../data/services/notification_service.dart';
+import '../../../data/services/push_api_service.dart';
 import '../../../domain/models/group_model.dart';
 import '../../../domain/models/guest_user.dart';
 
@@ -14,10 +15,12 @@ class AppViewModel extends ChangeNotifier {
     required GuestAuthRepository authRepository,
     required GroupRepository groupRepository,
     required NotificationService notificationService,
+    required PushApiService pushApiService,
   })  : _prefs = prefsService,
         _authRepo = authRepository,
         _groupRepo = groupRepository,
-        _notifications = notificationService {
+        _notifications = notificationService,
+        _pushApi = pushApiService {
     _themeMode = _prefs.getThemeMode();
     _locale = _prefs.getLocale();
     _isGridView = _prefs.getIsGridView();
@@ -28,6 +31,7 @@ class AppViewModel extends ChangeNotifier {
   final GuestAuthRepository _authRepo;
   final GroupRepository _groupRepo;
   final NotificationService _notifications;
+  final PushApiService _pushApi;
 
   bool _isBootstrapping = true;
   bool get isBootstrapping => _isBootstrapping;
@@ -100,6 +104,32 @@ class AppViewModel extends ChangeNotifier {
     _bindUserStreams(user.uid);
     await _initNotifications(user.uid);
     notifyListeners();
+  }
+
+  Future<DeviceLinkCodeResult> createDeviceLinkCode() {
+    return _pushApi.createDeviceLinkCode();
+  }
+
+  /// Links this device to an existing guest profile using a single-use 6-char
+  /// sync code generated on the user's primary device.
+  Future<bool> linkWithDeviceCode(String rawInput) async {
+    final customToken = await _pushApi.redeemDeviceLinkCode(rawInput);
+    if (customToken == null || customToken.isEmpty) return false;
+
+    final linkedUser = await _authRepo.signInWithCustomToken(customToken);
+    if (linkedUser == null) return false;
+
+    _guest = linkedUser;
+    _groups = const [];
+    _bindUserStreams(linkedUser.uid);
+    await _initNotifications(linkedUser.uid);
+    if (_notifications.isAuthorized) {
+      await _notifications.requestPermission(
+        onToken: (token) => _authRepo.saveFcmToken(linkedUser.uid, token),
+      );
+    }
+    notifyListeners();
+    return true;
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

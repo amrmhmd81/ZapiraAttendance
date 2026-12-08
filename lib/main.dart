@@ -42,6 +42,7 @@ Future<void> main() async {
     authRepository: authRepo,
     groupRepository: groupRepo,
     notificationService: notificationService,
+    pushApiService: pushApiService,
   );
   await appViewModel.bootstrap();
 

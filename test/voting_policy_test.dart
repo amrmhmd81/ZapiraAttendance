@@ -140,6 +140,13 @@ void main() {
         DateKeyUtils.extractInviteCode('zapira://join/xyz789'),
         'XYZ789',
       );
+      expect(
+        DateKeyUtils.extractLinkCode(
+          'https://zapira-attendance-81.web.app/link/k7m9p2',
+        ),
+        'K7M9P2',
+      );
+      expect(DateKeyUtils.extractLinkCode('k7m-9p2'), 'K7M9P2');
     });
 
     test('recurring session matches weekly weekday and skips excludedDates', () {

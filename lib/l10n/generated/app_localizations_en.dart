@@ -479,4 +479,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String invitePreviewSubtitle(String groupName, String name) {
     return 'Request to join \"$groupName\" as $name';
   }
+
+  @override
+  String get linkDeviceTitle => 'Link Another Device';
+
+  @override
+  String get linkDeviceSubtitle =>
+      'Use your same name, gangs, and notifications across phone and browser without duplicating your profile.';
+
+  @override
+  String get generateLinkCode => 'Generate Link Code';
+
+  @override
+  String get linkCodeReadyHint =>
+      'Enter this code on your other device (valid for 10 min, single-use):';
+
+  @override
+  String get alreadyHaveDevice => 'Already using another device? Link it';
+
+  @override
+  String get enterLinkCode => 'Device Link Code';
+
+  @override
+  String get enterLinkCodeHint => 'Enter 6-character code or paste link';
+
+  @override
+  String get linkDeviceNow => 'Link This Device';
+
+  @override
+  String get linkCodeInvalid =>
+      'Link code is invalid or expired. Please generate a new one.';
+
+  @override
+  String get deviceLinkedSuccess =>
+      'Device linked! Your profile and gangs are synced.';
+
+  @override
+  String get openLinkCodeScreen => 'Enter code from another device';
+
+  @override
+  String shareLinkCodeMessage(String code, String link) {
+    return 'Open ZapiraAttendance on your other device with this link code: $code\n$link';
+  }
 }

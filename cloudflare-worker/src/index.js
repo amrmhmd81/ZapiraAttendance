@@ -296,6 +296,29 @@ async function firestoreListCollection(projectId, accessToken, collectionPath) {
   return results;
 }
 
+async function firestoreSetDoc(projectId, accessToken, docPath, fields) {
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${docPath}`;
+  const res = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`Firestore SET ${docPath} failed (${res.status})`);
+  }
+}
+
+async function firestoreDeleteDoc(projectId, accessToken, docPath) {
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${docPath}`;
+  await fetch(url, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
 async function firestorePruneUserTokens(projectId, accessToken, uid, validTokens) {
   const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}?updateMask.fieldPaths=fcmTokens`;
   await fetch(url, {
@@ -427,6 +450,106 @@ function sessionOccursOn(session, dateObj) {
   if (session.startDateKey && key < session.startDateKey) return false;
   if (session.endDateKey && key > session.endDateKey) return false;
   return true;
+}
+
+const LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateRandomCode(length = 6) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += LINK_CODE_ALPHABET[bytes[i] % LINK_CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+async function createFirebaseCustomToken(env, uid) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON secret.");
+  }
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      iss: sa.client_email,
+      sub: sa.client_email,
+      aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+      iat: nowSec,
+      exp: nowSec + 3600,
+      uid,
+    })
+  );
+
+  const signingInput = `${header}.${payload}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    pemToArrayBuffer(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    new TextEncoder().encode(signingInput)
+  );
+  return `${signingInput}.${base64UrlEncode(signature)}`;
+}
+
+async function handleCreateLinkCode(env, callerUid) {
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const webAppUrl = env.WEB_APP_URL || "https://zapira-attendance-81.web.app";
+  const accessToken = await getGoogleAccessToken(env);
+
+  const code = generateRandomCode(6);
+  const nowMs = Date.now();
+  const expiresInSeconds = 600;
+  const expiresAtMs = nowMs + expiresInSeconds * 1000;
+
+  await firestoreSetDoc(projectId, accessToken, `deviceLinkCodes/${code}`, {
+    uid: { stringValue: callerUid },
+    createdAtMs: { integerValue: String(nowMs) },
+    expiresAtMs: { integerValue: String(expiresAtMs) },
+  });
+
+  return jsonResponse({
+    ok: true,
+    code,
+    expiresInSeconds,
+    linkUrl: `${webAppUrl}/link/${code}`,
+  });
+}
+
+async function handleRedeemLinkCode(env, body) {
+  const raw = String(body.code || "")
+    .trim()
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+  if (raw.length < 6 || raw.length > 12) {
+    return jsonResponse({ error: "Invalid link code" }, 400);
+  }
+
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const accessToken = await getGoogleAccessToken(env);
+  const docPath = `deviceLinkCodes/${raw}`;
+  const doc = await firestoreGetDoc(projectId, accessToken, docPath);
+
+  if (!doc || !doc.data.uid) {
+    return jsonResponse({ error: "Link code not found or already used" }, 404);
+  }
+
+  // Delete immediately for strict single-use security
+  await firestoreDeleteDoc(projectId, accessToken, docPath);
+
+  const expiresAtMs = Number(doc.data.expiresAtMs || 0);
+  if (Date.now() > expiresAtMs) {
+    return jsonResponse({ error: "Link code expired" }, 410);
+  }
+
+  const customToken = await createFirebaseCustomToken(env, doc.data.uid);
+  return jsonResponse({ ok: true, customToken });
 }
 
 // ============================================================================
@@ -684,6 +807,25 @@ export default {
       return jsonResponse({ error: "Not found" }, 404);
     }
 
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+
+    // Public single-use link code redemption (Device 2 isn't linked yet)
+    if (url.pathname === "/api/auth/redeem-link-code") {
+      try {
+        return await handleRedeemLinkCode(env, body);
+      } catch (err) {
+        return jsonResponse(
+          { error: err?.message || "Failed to redeem link code" },
+          500
+        );
+      }
+    }
+
     let callerUid;
     try {
       callerUid = await verifyFirebaseIdToken(
@@ -694,14 +836,10 @@ export default {
       return jsonResponse({ error: `Unauthorized: ${err.message}` }, 401);
     }
 
-    let body = {};
     try {
-      body = await request.json();
-    } catch {
-      return jsonResponse({ error: "Invalid JSON body" }, 400);
-    }
-
-    try {
+      if (url.pathname === "/api/auth/create-link-code") {
+        return await handleCreateLinkCode(env, callerUid);
+      }
       if (url.pathname === "/api/notify/join-request") {
         return await handleJoinRequestNotify(env, callerUid, body);
       }

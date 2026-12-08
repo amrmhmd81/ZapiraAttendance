@@ -147,5 +147,17 @@
   "voteSaved": "تم تسجيل حالة حضورك بنجاح!",
   "votingNotOpenYet": "التصويت متاح فقط في الميعاد اللي حدده الأدمن.",
   "invitePreviewTitle": "عندك دعوة للانضمام!",
-  "invitePreviewSubtitle": "طلب انضمام لشلة \"{groupName}\" باسم {name}"
+  "invitePreviewSubtitle": "طلب انضمام لشلة \"{groupName}\" باسم {name}",
+  "linkDeviceTitle": "ربط جهاز تاني",
+  "linkDeviceSubtitle": "استخدم نفس الاسم والشِلل والإشعارات على الموبايل والمتصفح معاً بدون ما يتكرر اسمك.",
+  "generateLinkCode": "إنشاء كود ربط",
+  "linkCodeReadyHint": "ادخل الكود ده على الجهاز التاني (صالح 10 دقايق للاستخدام مرة واحدة فقط):",
+  "alreadyHaveDevice": "عندي جلسة على جهاز تاني؟ اربط جهازك",
+  "enterLinkCode": "كود ربط الجهاز",
+  "enterLinkCodeHint": "اكتب الكود من 6 حروف أو الصق رابط الربط",
+  "linkDeviceNow": "ربط الجهاز الآن",
+  "linkCodeInvalid": "كود الربط غير صحيح أو انتهت صلاحيته، أنشئ كود جديد وجرب تاني.",
+  "deviceLinkedSuccess": "تم ربط جهازك بنجاح! اسمك وشِللك متزامنين دلوقتي.",
+  "openLinkCodeScreen": "إدخال كود من جهاز تاني",
+  "shareLinkCodeMessage": "افتح حضور الزبيرة على جهازك التاني بكود الربط: {code}\n{link}"
 }

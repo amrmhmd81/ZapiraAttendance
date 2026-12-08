@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/group/views/group_workspace_screen.dart';
 import '../../features/groups_hub/views/groups_hub_screen.dart';
 import '../../features/groups_hub/views/join_group_screen.dart';
+import '../../features/link_device/views/link_device_screen.dart';
 import '../../features/onboarding/views/guest_onboarding_screen.dart';
 import '../../features/settings/views/settings_screen.dart';
 import '../view_models/app_view_model.dart';
@@ -15,9 +16,11 @@ GoRouter createAppRouter(AppViewModel appViewModel) {
 
       final loc = state.matchedLocation;
       final isJoinRoute = loc.startsWith('/join/');
+      final isLinkRoute = loc == '/link' || loc.startsWith('/link/');
       final isWelcome = loc == '/welcome';
 
       if (!appViewModel.hasProfile) {
+        if (isLinkRoute) return null;
         if (isJoinRoute) {
           final code = state.pathParameters['code'];
           if (code != null && code.isNotEmpty) {
@@ -61,6 +64,16 @@ GoRouter createAppRouter(AppViewModel appViewModel) {
         builder: (context, state) => GroupWorkspaceScreen(
           groupId: state.pathParameters['groupId']!,
         ),
+      ),
+      GoRoute(
+        path: '/link/:code',
+        builder: (context, state) => LinkDeviceScreen(
+          initialCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/link',
+        builder: (context, state) => const LinkDeviceScreen(initialCode: ''),
       ),
       GoRoute(
         path: '/settings',
