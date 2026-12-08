@@ -33,11 +33,15 @@ class NotificationService {
       _permissionStatus == AuthorizationStatus.authorized ||
       _permissionStatus == AuthorizationStatus.provisional;
 
-  /// Optional Web Push VAPID key configured via --dart-define=FCM_WEB_VAPID_KEY=...
+  /// Public Web Push VAPID key from Firebase Console -> Cloud Messaging.
+  /// Can be overridden via --dart-define=FCM_WEB_VAPID_KEY=...
   static const String _webVapidKey = String.fromEnvironment(
     'FCM_WEB_VAPID_KEY',
-    defaultValue: '',
+    defaultValue:
+        'BHGPaMHcYQGM8losOCF7TdfK7l4NHFapSpQOpC-vkYpYk37tYh9BBe8mo7lUJyhkhhEOJQPQKEsnMC1HWW8TXEM',
   );
+
+  Stream<RemoteMessage> get foregroundMessages => FirebaseMessaging.onMessage;
 
   Future<void> initialize({
     required Future<void> Function(String token) onToken,

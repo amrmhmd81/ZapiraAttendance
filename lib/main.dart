@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -65,15 +68,34 @@ class ZapiraAttendanceApp extends StatefulWidget {
 
 class _ZapiraAttendanceAppState extends State<ZapiraAttendanceApp> {
   late final GoRouter _router;
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<RemoteMessage>? _fgSub;
 
   @override
   void initState() {
     super.initState();
     _router = createAppRouter(widget.appViewModel);
+    if (kIsWeb) {
+      _fgSub = FirebaseMessaging.onMessage.listen((message) {
+        final n = message.notification;
+        if (n == null) return;
+        final text = [
+          if (n.title != null && n.title!.isNotEmpty) n.title!,
+          if (n.body != null && n.body!.isNotEmpty) n.body!,
+        ].join(' — ');
+        if (text.isNotEmpty) {
+          _messengerKey.currentState?.showSnackBar(
+            SnackBar(content: Text(text), duration: const Duration(seconds: 5)),
+          );
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    _fgSub?.cancel();
     _router.dispose();
     super.dispose();
   }
@@ -84,6 +106,7 @@ class _ZapiraAttendanceAppState extends State<ZapiraAttendanceApp> {
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       routerConfig: _router,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
