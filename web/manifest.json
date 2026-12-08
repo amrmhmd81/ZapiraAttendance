@@ -1,12 +1,12 @@
 {
-    "name": "zapira_attendance",
-    "short_name": "zapira_attendance",
+    "name": "ZapiraAttendance • حضور الزبيرة",
+    "short_name": "ZapiraAttendance",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "ZapiraAttendance (مين هيحضر) - College squad attendance tracker",
-    "orientation": "portrait-primary",
+    "background_color": "#0F172A",
+    "theme_color": "#6366F1",
+    "description": "ZapiraAttendance (حضور الزبيرة) - College squad attendance tracker",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

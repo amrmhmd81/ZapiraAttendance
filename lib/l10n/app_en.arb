@@ -1,0 +1,230 @@
+{
+  "@@locale": "en",
+  "appTitle": "ZapiraAttendance",
+  "appSubtitle": "Know who's showing up to college tomorrow",
+  "welcomeTitle": "Welcome to ZapiraAttendance",
+  "welcomeSubtitle": "No sign-up needed — just enter your name and join your squad.",
+  "yourName": "Your Name",
+  "yourNameHint": "e.g. Amr, Omar, Salma",
+  "nameRequired": "Please enter your name",
+  "nameTooShort": "Name must be at least 2 characters",
+  "continueAsGuest": "Continue",
+  "chooseAvatarColor": "Pick your color",
+  "myGroups": "My Gangs",
+  "createGroup": "Create Gang",
+  "joinGroup": "Join Gang",
+  "noGroupsTitle": "No gangs yet",
+  "noGroupsSubtitle": "Create a new gang for your college friends or join one with an invite code or link.",
+  "groupName": "Gang Name",
+  "groupNameHint": "e.g. CS 3rd Year Squad",
+  "groupDescription": "College / Note (Optional)",
+  "groupDescriptionHint": "e.g. Faculty of Engineering - Section 4",
+  "groupNameRequired": "Please enter a gang name",
+  "inviteCode": "Invite Code",
+  "inviteCodeHint": "Enter 6-character code or paste link",
+  "inviteCodeInvalid": "Invite code not found. Please check and try again.",
+  "optionalJoinMessage": "Message for Admin (Optional)",
+  "optionalJoinMessageHint": "e.g. Hey, it's Ahmed from Section 2!",
+  "sendJoinRequest": "Request to Join",
+  "joinRequestSent": "Join request sent! Waiting for the admin to approve.",
+  "alreadyMember": "You are already a member of this gang!",
+  "pendingRequests": "Pending Requests",
+  "waitingApproval": "Waiting for admin approval",
+  "requestRejected": "Request was declined",
+  "resubmitRequest": "Request Again",
+  "cancelRequest": "Cancel",
+  "tomorrowVoteTitle": "Are you attending tomorrow?",
+  "tomorrowClasses": "Tomorrow's Classes",
+  "noClassesTomorrow": "No lectures or sections scheduled for tomorrow",
+  "voteAttending": "I'm Attending",
+  "voteAbsent": "Not Attending",
+  "badgeAttended": "Attending",
+  "badgeAbsent": "Absent",
+  "badgePending": "No Vote",
+  "votingClosed": "Voting Closed",
+  "votingOpensHint": "Voting is open 1 day before the class day",
+  "votingCustomWindowHint": "Voting window: {window}",
+  "@votingCustomWindowHint": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "addOptionalNote": "Add a short note (optional)",
+  "noteHint": "e.g. Coming for the section only",
+  "saveVote": "Save",
+  "tabOverview": "Home",
+  "tabCalendar": "Calendar",
+  "tabMembers": "Gang",
+  "tabAdmin": "Admin",
+  "calendarTitle": "Attendance Calendar",
+  "lectureDayLegend": "Lecture",
+  "sectionDayLegend": "Section",
+  "bothDayLegend": "Lecture & Section",
+  "selectedDaySessions": "Classes on {date}",
+  "@selectedDaySessions": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noSessionsOnDay": "No lectures or sections on this day",
+  "attendanceListTitle": "Squad Attendance",
+  "listViewTooltip": "List View",
+  "gridViewTooltip": "Grid View",
+  "attendingCount": "{count} Attending",
+  "@attendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "absentCount": "{count} Absent",
+  "@absentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pendingCount": "{count} Pending",
+  "@pendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lecture": "Lecture",
+  "section": "Section",
+  "weekly": "Weekly",
+  "oneTime": "One-time",
+  "addSession": "Add Class",
+  "editSession": "Edit Class",
+  "deleteSession": "Delete Class",
+  "sessionTitle": "Class / Subject Name",
+  "sessionTitleHint": "e.g. Data Structures",
+  "sessionType": "Type",
+  "sessionLocation": "Hall / Lab (Optional)",
+  "sessionLocationHint": "e.g. Hall 3, Lab B",
+  "recurringWeekly": "Repeats every week",
+  "dayOfWeek": "Day of week",
+  "specificDate": "Specific Date",
+  "startTime": "Start Time",
+  "endTime": "End Time",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "confirm": "Confirm",
+  "membersTitle": "Gang Members",
+  "adminBadge": "Admin",
+  "memberBadge": "Member",
+  "youBadge": "You",
+  "kickMember": "Kick",
+  "kickMemberConfirm": "Remove {name} from this gang?",
+  "@kickMemberConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveGroup": "Leave Gang",
+  "leaveGroupConfirm": "Are you sure you want to leave {name}?",
+  "@leaveGroupConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteGroup": "Delete Gang",
+  "deleteGroupConfirm": "Delete {name} permanently for all members?",
+  "@deleteGroupConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinRequestsTitle": "Join Requests",
+  "noJoinRequests": "No pending join requests",
+  "approve": "Approve",
+  "reject": "Decline",
+  "shareInvite": "Share Invite",
+  "copyCode": "Copy Code",
+  "copyLink": "Copy Link",
+  "copiedToClipboard": "Copied to clipboard",
+  "regenerateCode": "New Code",
+  "inviteShareMessage": "Join my gang \"{groupName}\" on ZapiraAttendance!\nInvite Code: {code}\nLink: {link}",
+  "@inviteShareMessage": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSettingsTitle": "Admin Controls",
+  "notificationSettings": "Group Notification Time",
+  "notificationTimeDesc": "Daily push notification sent to the gang before class days",
+  "votingRulesTitle": "Voting Window Rules",
+  "votingModeDayBefore": "Day before only (Default)",
+  "votingModeDaysBefore": "Up to X days before",
+  "votingModeHoursBefore": "X hours before class",
+  "votingModeAlwaysOpen": "Always open until class day",
+  "votingWindowValueLabel": "Number of days / hours",
+  "votingCutoffTime": "Voting Cutoff Time",
+  "sendReminderNow": "Send Push Reminder Now",
+  "reminderSentSuccess": "Reminder queued for all gang members!",
+  "settingsTitle": "Settings",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "language": "Language",
+  "arabic": "العربية",
+  "english": "English",
+  "editProfile": "Edit Guest Name",
+  "profileUpdated": "Profile updated",
+  "notificationsPermissionTitle": "Push Notifications",
+  "enableNotifications": "Enable Push Notifications",
+  "notificationsEnabled": "Notifications Active",
+  "scheduleManagement": "Lectures & Sections Schedule",
+  "noSessionsYet": "No lectures or sections added yet. Tap + to add your timetable!",
+  "switchGroup": "Switch Gang",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "mon": "Monday",
+  "tue": "Tuesday",
+  "wed": "Wednesday",
+  "thu": "Thursday",
+  "fri": "Friday",
+  "sat": "Saturday",
+  "sun": "Sunday",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "yourVote": "Your Vote",
+  "changeVote": "Change Vote",
+  "voteSaved": "Your attendance status has been updated!",
+  "votingNotOpenYet": "Voting is only allowed within the admin's configured window.",
+  "invitePreviewTitle": "You've been invited!",
+  "invitePreviewSubtitle": "Request to join \"{groupName}\" as {name}",
+  "@invitePreviewSubtitle": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

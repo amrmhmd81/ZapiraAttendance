@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "825126313213",
+    "project_id": "zapira-attendance-81",
+    "storage_bucket": "zapira-attendance-81.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:825126313213:android:fe956817c528492bf63294",
+        "android_client_info": {
+          "package_name": "com.zapira.zapira_attendance"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGVSB1xT-ml6Kx45Mxw0mHXasP8lFwzTk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
