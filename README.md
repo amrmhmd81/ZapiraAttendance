@@ -56,8 +56,22 @@ flutter run -d android     # Android
   flutter build web --release
   npx -y firebase-tools@latest deploy --only hosting
   ```
-- **Cloud Functions (Push Notifications)** *(requires Firebase Blaze plan)*:
-  ```bash
-  cd functions && npm install && cd ..
-  npx -y firebase-tools@latest deploy --only functions
-  ```
+## Free Push Notifications (Cloudflare Workers + FCM — No Credit Card)
+
+- **Live Cloudflare Worker URL:** `https://zapira-attendance-push.zapira-attendance.workers.dev` (already configured as default in `lib/data/services/push_api_service.dart`, with 15-minute Cron Trigger active).
+
+To re-deploy the Worker after editing `cloudflare-worker/src/index.js`:
+```powershell
+cd cloudflare-worker
+npx.cmd -y wrangler deploy
+```
+
+To update the Firebase Service Account secret:
+```powershell
+cd cloudflare-worker
+Get-Content "<path-to-service-account.json>" -Raw | npx.cmd -y wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+```
+
+*(Optional — Web Push)* Copy your Web Push VAPID key from Firebase Console → Project Settings → Cloud Messaging and pass `--dart-define=FCM_WEB_VAPID_KEY=<YOUR_KEY>` when building Web.
+
+*(Legacy Firebase Cloud Functions v2 code is also kept in `functions/` if you ever upgrade to Blaze.)*

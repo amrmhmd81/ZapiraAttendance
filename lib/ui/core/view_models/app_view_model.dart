@@ -179,7 +179,24 @@ class AppViewModel extends ChangeNotifier {
 
     _groupsSub?.cancel();
     _groupsSub = _groupRepo.streamUserGroups(uid).listen((userGroups) {
+      final previousIds = _groups.map((g) => g.id).toSet();
+      final nextIds = userGroups.map((g) => g.id).toSet();
       _groups = userGroups;
+
+      // Sync offline-safe Android daily reminders for all active groups
+      for (final g in userGroups) {
+        _notifications.scheduleDailyGroupReminder(
+          groupId: g.id,
+          groupName: g.name,
+          hour: g.notificationHour,
+          minute: g.notificationMinute,
+          localeCode: _locale.languageCode,
+        );
+      }
+      for (final removedId in previousIds.difference(nextIds)) {
+        _notifications.cancelGroupReminder(removedId);
+      }
+
       // Auto-clean pendingGroupIds once approved into a group
       if (_guest != null) {
         final memberSet = userGroups.map((g) => g.id).toSet();

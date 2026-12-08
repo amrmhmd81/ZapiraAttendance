@@ -1,0 +1,14 @@
+{
+  "name": "zapira-attendance-push",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free Cloudflare Worker handling FCM Push Notifications & Scheduled Daily Reminders for ZapiraAttendance (حضور الزبيرة)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret:sa": "wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON"
+  },
+  "devDependencies": {
+    "wrangler": "^4.14.0"
+  }
+}

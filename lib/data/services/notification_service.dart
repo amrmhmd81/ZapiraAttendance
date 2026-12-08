@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -23,6 +25,7 @@ class NotificationService {
       'Daily attendance voting reminders and squad join requests';
 
   bool _initialized = false;
+  bool _tzInitialized = false;
   AuthorizationStatus _permissionStatus = AuthorizationStatus.notDetermined;
 
   AuthorizationStatus get permissionStatus => _permissionStatus;
@@ -45,6 +48,7 @@ class NotificationService {
 
     try {
       if (!kIsWeb) {
+        _ensureTimezoneInitialized();
         const androidInit = AndroidInitializationSettings(
           '@mipmap/ic_launcher',
         );
@@ -116,6 +120,78 @@ class NotificationService {
       debugPrint('NotificationService permission error: $e');
     }
     return false;
+  }
+
+  /// Schedules a daily local Android reminder at the group's configured
+  /// notification hour/minute as an offline-safe backup alongside FCM push.
+  Future<void> scheduleDailyGroupReminder({
+    required String groupId,
+    required String groupName,
+    required int hour,
+    required int minute,
+    required String localeCode,
+  }) async {
+    if (kIsWeb || !isAuthorized) return;
+    try {
+      _ensureTimezoneInitialized();
+      final notifId = groupId.hashCode.abs() % 100000;
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduled = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        hour.clamp(0, 23),
+        minute.clamp(0, 59),
+      );
+      if (scheduled.isBefore(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+
+      final title = localeCode == 'en'
+          ? 'ZapiraAttendance • $groupName'
+          : 'حضور الزبيرة • $groupName';
+      final body = localeCode == 'en'
+          ? 'Check tomorrow’s classes and confirm if you’re attending!'
+          : 'شوف جدول بكرة وأكد للشلة هتحضر ولا لا!';
+
+      await _localNotifications.zonedSchedule(
+        notifId,
+        title,
+        body,
+        scheduled,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _androidChannelId,
+            _androidChannelName,
+            channelDescription: _androidChannelDesc,
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: '@mipmap/ic_launcher',
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      debugPrint('NotificationService scheduleDailyGroupReminder error: $e');
+    }
+  }
+
+  Future<void> cancelGroupReminder(String groupId) async {
+    if (kIsWeb) return;
+    try {
+      final notifId = groupId.hashCode.abs() % 100000;
+      await _localNotifications.cancel(notifId);
+    } catch (e) {
+      debugPrint('NotificationService cancelGroupReminder error: $e');
+    }
+  }
+
+  void _ensureTimezoneInitialized() {
+    if (_tzInitialized) return;
+    tz_data.initializeTimeZones();
+    _tzInitialized = true;
   }
 
   Future<void> _fetchAndPublishToken(

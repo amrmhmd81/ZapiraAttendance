@@ -8,12 +8,17 @@ import '../../domain/models/group_model.dart';
 import '../../domain/models/guest_user.dart';
 import '../../domain/models/join_request.dart';
 import '../../domain/utils/date_key_utils.dart';
+import '../services/push_api_service.dart';
 
 class GroupRepository {
-  GroupRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  GroupRepository({
+    FirebaseFirestore? firestore,
+    PushApiService? pushApiService,
+  })  : _db = firestore ?? FirebaseFirestore.instance,
+        _pushApi = pushApiService;
 
   final FirebaseFirestore _db;
+  final PushApiService? _pushApi;
 
   CollectionReference<Map<String, dynamic>> get _groupsRef =>
       _db.collection('groups');
@@ -122,6 +127,7 @@ class GroupRepository {
       reviewedAt: null,
     );
     await ref.set(req.toFirestore());
+    await _pushApi?.notifyJoinRequest(groupId: groupId);
   }
 
   Stream<JoinRequest?> streamMyJoinRequest(String groupId, String uid) {
@@ -189,6 +195,11 @@ class GroupRepository {
     });
 
     await batch.commit();
+    await _pushApi?.notifyJoinResult(
+      groupId: groupId,
+      targetUid: request.uid,
+      status: 'approved',
+    );
   }
 
   Future<void> rejectJoinRequest({
@@ -199,6 +210,11 @@ class GroupRepository {
       'status': 'rejected',
       'reviewedAt': Timestamp.fromDate(DateTime.now()),
     });
+    await _pushApi?.notifyJoinResult(
+      groupId: groupId,
+      targetUid: uid,
+      status: 'rejected',
+    );
   }
 
   Stream<List<GroupMember>> streamMembers(String groupId) {
@@ -379,5 +395,11 @@ class GroupRepository {
       'createdBy': createdBy,
       'createdAt': Timestamp.fromDate(DateTime.now()),
     });
+    await _pushApi?.notifyManualReminder(
+      groupId: groupId,
+      title: title.trim(),
+      body: body.trim(),
+      dateKey: dateKey,
+    );
   }
 }
