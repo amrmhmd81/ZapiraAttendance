@@ -1,10 +1,14 @@
 # ZapiraAttendance • حضور الزبيرة
 
+[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.0.0-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/amrmhmd81/ZapiraAttendance/releases/latest/download/ZapiraAttendance.apk)
+[![Open Live Web App](https://img.shields.io/badge/Open_Web_App-Live-5B6CF9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://zapira-attendance-81.web.app)
+[![Latest Releases](https://img.shields.io/badge/GitHub_Releases-All_Versions-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/amrmhmd81/ZapiraAttendance/releases/latest)
+
 A responsive **Flutter (Android & Web)** application for college friends ("Gangs" / "شِلل") to coordinate who is attending college tomorrow via real-time voting, an interactive class calendar, and Firebase push notifications.
 
 ## Features
 
-- **Guest System (No Sign-Up / Login)**: Powered by Firebase Anonymous Authentication — simply enter your name, pick an avatar color, and create or join a gang.
+- **Guest System (No Sign-Up / Login) + Cross-Device Sync**: Powered by Firebase Anonymous Authentication — enter your name and join immediately, or use a single-use 6-character **Device Link Code** to share the exact same profile across Android & Web without duplicates.
 - **Groups (Gangs / شِلل) & Admin Controls**:
   - Share a 6-character **Invite Code** or **Invite Link** (`https://zapira-attendance-81.web.app/join/<CODE>`).
   - Join requests go directly to the Group Admin for **Approve / Decline**.
