@@ -368,7 +368,7 @@ class _CalendarTabState extends State<CalendarTab> {
             ),
           ),
         ),
-        if (sessions.isNotEmpty || votes.isNotEmpty) ...[
+        if (sessions.isNotEmpty) ...[
           const SizedBox(height: 18),
           AttendanceRosterWidget(
             rows: rows,
