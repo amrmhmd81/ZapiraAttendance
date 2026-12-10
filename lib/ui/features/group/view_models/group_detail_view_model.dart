@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:zapira_attendance/data/repositories/group_repository.dart';
 import 'package:zapira_attendance/data/services/notification_service.dart';
+import 'package:zapira_attendance/data/services/push_api_service.dart';
+import 'package:zapira_attendance/domain/models/activity_event.dart';
 import 'package:zapira_attendance/domain/models/attendance_vote.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
 import 'package:zapira_attendance/domain/models/group_member.dart';
@@ -10,6 +12,7 @@ import 'package:zapira_attendance/domain/models/group_model.dart';
 import 'package:zapira_attendance/domain/models/guest_user.dart';
 import 'package:zapira_attendance/domain/models/join_request.dart';
 import 'package:zapira_attendance/domain/utils/date_key_utils.dart';
+import 'package:zapira_attendance/domain/utils/rank_calculator.dart';
 import 'package:zapira_attendance/domain/utils/voting_policy.dart';
 
 class MemberAttendanceRow {
@@ -17,12 +20,14 @@ class MemberAttendanceRow {
     required this.member,
     required this.status,
     this.note = '',
+    this.attendedSessionIds = const [],
     this.updatedAt,
   });
 
   final GroupMember member;
   final AttendanceStatus status;
   final String note;
+  final List<String> attendedSessionIds;
   final DateTime? updatedAt;
 }
 
@@ -58,6 +63,12 @@ class GroupDetailViewModel extends ChangeNotifier {
   List<JoinRequest> _joinRequests = const [];
   List<JoinRequest> get joinRequests => _joinRequests;
 
+  List<AttendanceVote> _allVotes = const [];
+  List<AttendanceVote> get allVotes => _allVotes;
+
+  List<ActivityEvent> _recentActivities = const [];
+  List<ActivityEvent> get recentActivities => _recentActivities;
+
   late DateTime _selectedDate;
   DateTime get selectedDate => _selectedDate;
   String get selectedDateKey => DateKeyUtils.toDateKey(_selectedDate);
@@ -79,6 +90,8 @@ class GroupDetailViewModel extends ChangeNotifier {
   StreamSubscription<List<JoinRequest>>? _requestsSub;
   StreamSubscription<List<AttendanceVote>>? _selectedVotesSub;
   StreamSubscription<List<AttendanceVote>>? _tomorrowVotesSub;
+  StreamSubscription<List<AttendanceVote>>? _allVotesSub;
+  StreamSubscription<List<ActivityEvent>>? _activitiesSub;
 
   void _init() {
     _groupSub = _repo.streamGroup(groupId).listen((g) {
@@ -100,6 +113,16 @@ class GroupDetailViewModel extends ChangeNotifier {
     _sessionsSub = _repo.streamSessions(groupId).listen((s) {
       _sessions = s;
       _syncLocalReminders();
+      notifyListeners();
+    });
+
+    _allVotesSub = _repo.streamAllVotes(groupId).listen((v) {
+      _allVotes = v;
+      notifyListeners();
+    });
+
+    _activitiesSub = _repo.streamRecentActivities(groupId).listen((acts) {
+      _recentActivities = acts;
       notifyListeners();
     });
 
@@ -141,25 +164,38 @@ class GroupDetailViewModel extends ChangeNotifier {
   }
 
   List<ClassSession> sessionsForDate(DateTime date) {
-    final list = _sessions.where((s) => s.occursOnDate(date)).toList();
+    final list = _sessions
+        .where((s) => s.occursOnDate(date, group: _group))
+        .toList();
     list.sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
     return list;
   }
+
+  PausedPeriod? activePausedPeriodFor(DateTime date) =>
+      _group?.activePausedPeriodOn(date);
 
   List<ClassSession> get tomorrowSessions =>
       sessionsForDate(DateKeyUtils.tomorrow());
 
   List<ClassSession> get selectedDateSessions => sessionsForDate(_selectedDate);
 
+  List<MemberRankStats> get rankStats {
+    final g = _group;
+    if (g == null) return const [];
+    return RankCalculator.compute(
+      group: g,
+      members: _members,
+      sessions: _sessions,
+      allVotes: _allVotes,
+    );
+  }
+
   void _syncLocalReminders() {
     final g = _group;
     final notifications = _notifications;
     if (g == null || notifications == null) return;
     notifications.syncGroupClassReminders(
-      groupId: g.id,
-      groupName: g.name,
-      hour: g.notificationHour,
-      minute: g.notificationMinute,
+      group: g,
       sessions: _sessions,
       localeCode: _localeCode,
     );
@@ -193,11 +229,11 @@ class GroupDetailViewModel extends ChangeNotifier {
         member: member,
         status: vote?.status ?? AttendanceStatus.pending,
         note: vote?.note ?? '',
+        attendedSessionIds: vote?.attendedSessionIds ?? const [],
         updatedAt: vote?.updatedAt,
       );
     }).toList();
 
-    // Sort: attending first, then absent, then pending, then alphabetically
     rows.sort((a, b) {
       final orderDiff = _statusRank(a.status) - _statusRank(b.status);
       if (orderDiff != 0) return orderDiff;
@@ -225,17 +261,58 @@ class GroupDetailViewModel extends ChangeNotifier {
     required DateTime date,
     required AttendanceStatus status,
     String note = '',
+    List<String> attendedSessionIds = const [],
   }) async {
     final dateKey = DateKeyUtils.toDateKey(date);
+    final existingVote = _allVotes
+        .where((v) => v.dateKey == dateKey && v.uid == currentUser.uid)
+        .firstOrNull;
+    final previousStatus = existingVote?.status ?? AttendanceStatus.pending;
+
+    final now = DateTime.now();
     final vote = AttendanceVote(
       dateKey: dateKey,
       uid: currentUser.uid,
       displayName: currentUser.displayName,
       status: status,
       note: note,
-      updatedAt: DateTime.now(),
+      attendedSessionIds:
+          status == AttendanceStatus.attending ? attendedSessionIds : const [],
+      updatedAt: now,
     );
     await _repo.submitVote(groupId: groupId, vote: vote);
+
+    // Record to Mini Activity Feed when voting for the first time or switching status
+    if (previousStatus != status) {
+      try {
+        await _repo.recordActivity(
+          groupId: groupId,
+          event: ActivityEvent(
+            id: '',
+            uid: currentUser.uid,
+            displayName: currentUser.displayName,
+            avatarColor: currentUser.avatarColor,
+            dateKey: dateKey,
+            fromStatus: previousStatus,
+            toStatus: status,
+            createdAt: now,
+          ),
+        );
+      } catch (e) {
+        debugPrint('Activity log skipped: $e');
+      }
+    }
+  }
+
+  Future<NudgeResult> nudgeMember({
+    required String targetUid,
+    required DateTime date,
+  }) {
+    return _repo.nudgeMember(
+      groupId: groupId,
+      targetUid: targetUid,
+      dateKey: DateKeyUtils.toDateKey(date),
+    );
   }
 
   Future<void> addSession(ClassSession session) async {
@@ -248,6 +325,22 @@ class GroupDetailViewModel extends ChangeNotifier {
 
   Future<void> deleteSession(String sessionId) async {
     await _repo.deleteSession(groupId: groupId, sessionId: sessionId);
+  }
+
+  Future<void> cancelSessionForDate(ClassSession session, DateTime date) async {
+    await _repo.cancelSessionForDate(
+      groupId: groupId,
+      session: session,
+      dateKey: DateKeyUtils.toDateKey(date),
+    );
+  }
+
+  Future<void> restoreSessionDate(ClassSession session, String dateKey) async {
+    await _repo.restoreSessionDate(
+      groupId: groupId,
+      session: session,
+      dateKey: dateKey,
+    );
   }
 
   Future<void> approveRequest(JoinRequest req) async {
@@ -304,6 +397,8 @@ class GroupDetailViewModel extends ChangeNotifier {
     _requestsSub?.cancel();
     _selectedVotesSub?.cancel();
     _tomorrowVotesSub?.cancel();
+    _allVotesSub?.cancel();
+    _activitiesSub?.cancel();
     super.dispose();
   }
 }

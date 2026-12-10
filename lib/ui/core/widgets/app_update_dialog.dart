@@ -93,88 +93,114 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
     final cs = theme.colorScheme;
     final percent = (_progress * 100).round().clamp(0, 100);
 
-    return AlertDialog(
-      icon: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: cs.primaryContainer,
-          shape: BoxShape.circle,
+    final isForced = widget.release.isForced;
+
+    return PopScope(
+      canPop: !isForced && !_isDownloading,
+      child: AlertDialog(
+        icon: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.system_update_rounded, color: cs.primary, size: 28),
         ),
-        child: Icon(Icons.system_update_rounded, color: cs.primary, size: 28),
-      ),
-      title: Text(l10n.appUpdateAvailableTitle(widget.release.version)),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.appUpdateCurrentVersion(widget.currentVersion),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-            if (widget.release.notes.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Container(
-                constraints: const BoxConstraints(maxHeight: 160),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainer,
-                  borderRadius: BorderRadius.circular(14),
+        title: Text(l10n.appUpdateAvailableTitle(widget.release.version)),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.appUpdateCurrentVersion(widget.currentVersion),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
                 ),
-                child: SingleChildScrollView(
+              ),
+              if (isForced) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.error.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Text(
-                    widget.release.notes,
-                    style: theme.textTheme.bodySmall,
+                    l10n.forceUpdateRequiredNote,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: cs.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-            ],
-            if (_isDownloading) ...[
-              const SizedBox(height: 18),
-              LinearProgressIndicator(
-                value: _progress > 0 ? _progress : null,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _isInstalling
-                    ? l10n.appUpdateInstalling
-                    : l10n.appUpdateDownloading(percent),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: cs.primary,
-                  fontWeight: FontWeight.w600,
+              ],
+              if (widget.release.notes.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 160),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      widget.release.notes,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
                 ),
-              ),
+              ],
+              if (_isDownloading) ...[
+                const SizedBox(height: 18),
+                LinearProgressIndicator(
+                  value: _progress > 0 ? _progress : null,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _isInstalling
+                      ? l10n.appUpdateInstalling
+                      : l10n.appUpdateDownloading(percent),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              if (_errorText != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _errorText!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: cs.error),
+                ),
+              ],
             ],
-            if (_errorText != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _errorText!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(color: cs.error),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        if (!_isDownloading)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.appUpdateLater),
           ),
-        FilledButton.icon(
-          onPressed: _isDownloading ? null : _startUpdate,
-          icon: const Icon(Icons.download_rounded, size: 18),
-          label: Text(l10n.appUpdateNow),
         ),
-      ],
+        actions: [
+          if (!_isDownloading && !isForced)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.appUpdateLater),
+            ),
+          FilledButton.icon(
+            onPressed: _isDownloading ? null : _startUpdate,
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: Text(l10n.appUpdateNow),
+          ),
+        ],
+      ),
     );
   }
 }

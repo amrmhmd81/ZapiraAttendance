@@ -16,7 +16,17 @@ class AppTheme {
 
   static const Color lectureColor = Color(0xFF7C3AED);
   static const Color sectionColor = Color(0xFF0284C7);
+  static const Color projectColor = Color(0xFF0D9488);
+  static const Color midtermColor = Color(0xFFEA580C);
+  static const Color finalExamColor = Color(0xFFE11D48);
   static const Color bothSessionsColor = Color(0xFFD97706);
+
+  // Rank Tier Colors
+  static const Color rankBronze = Color(0xFFB45309);
+  static const Color rankSilver = Color(0xFF64748B);
+  static const Color rankGold = Color(0xFFD97706);
+  static const Color rankPlatinum = Color(0xFF0891B2);
+  static const Color rankDiamond = Color(0xFF6366F1);
 
   static const List<Color> avatarColors = [
     Color(0xFF6366F1), // Indigo

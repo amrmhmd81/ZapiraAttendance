@@ -44,6 +44,11 @@ rules_version = '2';
 //   - votingCutoffMinute: int (required, 0..59)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
+//   - termName: string (optional, 0..80 chars) [v1.2.0+]
+//   - termStartDateKey: string (YYYY-MM-DD) | null (optional) [v1.2.0+]
+//   - termEndDateKey: string (YYYY-MM-DD) | null (optional) [v1.2.0+]
+//   - pausedPeriods: list<map> (optional, max 20 items; each map has exact string keys
+//       id (1..128), label (0..80), startDateKey (YYYY-MM-DD), endDateKey (YYYY-MM-DD)) [v1.2.0+]
 //
 // Subcollection: groups/{groupId}/members/{uid}
 // Document ID: Member's Firebase Auth UID
@@ -69,7 +74,7 @@ rules_version = '2';
 // Document ID: Auto-generated session ID
 // Fields:
 //   - title: string (required, 1..100 chars)
-//   - type: string (required, 'lecture' | 'section')
+//   - type: string (required, 'lecture' | 'section' | 'project' | 'midterm' | 'finalExam')
 //   - location: string (required, 0..100 chars)
 //   - isRecurring: bool (required)
 //   - weekday: int (1..7) | null (required when isRecurring == true)
@@ -91,6 +96,7 @@ rules_version = '2';
 //   - status: string (required, 'attending' | 'absent')
 //   - note: string (required, 0..140 chars)
 //   - updatedAt: timestamp (required)
+//   - attendedSessionIds: list<string> (optional, max 30 session doc IDs) [v1.2.0+]
 //
 // Subcollection: groups/{groupId}/reminders/{reminderId}
 // Document ID: Auto-generated reminder ID (immutable audit/trigger log)
@@ -99,6 +105,17 @@ rules_version = '2';
 //   - body: string (required, 1..250 chars)
 //   - dateKey: string (required, ^[0-9]{4}-[0-9]{2}-[0-9]{2}$)
 //   - createdBy: string (required, == request.auth.uid)
+//   - createdAt: timestamp (required)
+//
+// Subcollection: groups/{groupId}/activities/{activityId}
+// Document ID: Auto-generated activity ID (immutable mini activity feed for vote changes) [v1.2.0+]
+// Fields:
+//   - uid: string (required, == request.auth.uid)
+//   - displayName: string (required, 1..50 chars)
+//   - avatarColor: int (required, 0..7)
+//   - dateKey: string (required, ^[0-9]{4}-[0-9]{2}-[0-9]{2}$)
+//   - fromStatus: string (required, 'pending' | 'attending' | 'absent')
+//   - toStatus: string (required, 'attending' | 'absent')
 //   - createdAt: timestamp (required)
 //
 // ===============================================================
@@ -176,6 +193,75 @@ service cloud.firestore {
       return val is string && val.matches('^[^/]{1,128}$');
     }
 
+    function isValidPausedPeriod(period) {
+      return period is map &&
+        period.keys().hasOnly(['id', 'label', 'startDateKey', 'endDateKey']) &&
+        period.keys().hasAll(['id', 'label', 'startDateKey', 'endDateKey']) &&
+        isStringInRange(period.id, 1, 128) &&
+        isStringInRange(period.label, 0, 80) &&
+        isDateKey(period.startDateKey) &&
+        isDateKey(period.endDateKey) &&
+        period.startDateKey <= period.endDateKey;
+    }
+
+    function isValidPausedPeriodList(periods) {
+      return isValidList(periods, 20) &&
+        (periods.size() <= 0 || isValidPausedPeriod(periods[0])) &&
+        (periods.size() <= 1 || isValidPausedPeriod(periods[1])) &&
+        (periods.size() <= 2 || isValidPausedPeriod(periods[2])) &&
+        (periods.size() <= 3 || isValidPausedPeriod(periods[3])) &&
+        (periods.size() <= 4 || isValidPausedPeriod(periods[4])) &&
+        (periods.size() <= 5 || isValidPausedPeriod(periods[5])) &&
+        (periods.size() <= 6 || isValidPausedPeriod(periods[6])) &&
+        (periods.size() <= 7 || isValidPausedPeriod(periods[7])) &&
+        (periods.size() <= 8 || isValidPausedPeriod(periods[8])) &&
+        (periods.size() <= 9 || isValidPausedPeriod(periods[9])) &&
+        (periods.size() <= 10 || isValidPausedPeriod(periods[10])) &&
+        (periods.size() <= 11 || isValidPausedPeriod(periods[11])) &&
+        (periods.size() <= 12 || isValidPausedPeriod(periods[12])) &&
+        (periods.size() <= 13 || isValidPausedPeriod(periods[13])) &&
+        (periods.size() <= 14 || isValidPausedPeriod(periods[14])) &&
+        (periods.size() <= 15 || isValidPausedPeriod(periods[15])) &&
+        (periods.size() <= 16 || isValidPausedPeriod(periods[16])) &&
+        (periods.size() <= 17 || isValidPausedPeriod(periods[17])) &&
+        (periods.size() <= 18 || isValidPausedPeriod(periods[18])) &&
+        (periods.size() <= 19 || isValidPausedPeriod(periods[19]));
+    }
+
+    function isValidSessionIdList(ids) {
+      return isValidList(ids, 30) &&
+        (ids.size() <= 0 || isValidDocId(ids[0])) &&
+        (ids.size() <= 1 || isValidDocId(ids[1])) &&
+        (ids.size() <= 2 || isValidDocId(ids[2])) &&
+        (ids.size() <= 3 || isValidDocId(ids[3])) &&
+        (ids.size() <= 4 || isValidDocId(ids[4])) &&
+        (ids.size() <= 5 || isValidDocId(ids[5])) &&
+        (ids.size() <= 6 || isValidDocId(ids[6])) &&
+        (ids.size() <= 7 || isValidDocId(ids[7])) &&
+        (ids.size() <= 8 || isValidDocId(ids[8])) &&
+        (ids.size() <= 9 || isValidDocId(ids[9])) &&
+        (ids.size() <= 10 || isValidDocId(ids[10])) &&
+        (ids.size() <= 11 || isValidDocId(ids[11])) &&
+        (ids.size() <= 12 || isValidDocId(ids[12])) &&
+        (ids.size() <= 13 || isValidDocId(ids[13])) &&
+        (ids.size() <= 14 || isValidDocId(ids[14])) &&
+        (ids.size() <= 15 || isValidDocId(ids[15])) &&
+        (ids.size() <= 16 || isValidDocId(ids[16])) &&
+        (ids.size() <= 17 || isValidDocId(ids[17])) &&
+        (ids.size() <= 18 || isValidDocId(ids[18])) &&
+        (ids.size() <= 19 || isValidDocId(ids[19])) &&
+        (ids.size() <= 20 || isValidDocId(ids[20])) &&
+        (ids.size() <= 21 || isValidDocId(ids[21])) &&
+        (ids.size() <= 22 || isValidDocId(ids[22])) &&
+        (ids.size() <= 23 || isValidDocId(ids[23])) &&
+        (ids.size() <= 24 || isValidDocId(ids[24])) &&
+        (ids.size() <= 25 || isValidDocId(ids[25])) &&
+        (ids.size() <= 26 || isValidDocId(ids[26])) &&
+        (ids.size() <= 27 || isValidDocId(ids[27])) &&
+        (ids.size() <= 28 || isValidDocId(ids[28])) &&
+        (ids.size() <= 29 || isValidDocId(ids[29]));
+    }
+
     // ===============================================================
     // Group Membership & Admin Helpers
     // ===============================================================
@@ -240,7 +326,7 @@ service cloud.firestore {
     }
 
     function isValidGroup(data) {
-      return hasExactFields([
+      return hasRequiredFields([
           'name',
           'description',
           'adminId',
@@ -255,6 +341,26 @@ service cloud.firestore {
           'votingCutoffMinute',
           'createdAt',
           'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'name',
+          'description',
+          'adminId',
+          'inviteCode',
+          'memberIds',
+          'notificationHour',
+          'notificationMinute',
+          'timezoneOffsetMinutes',
+          'votingWindowMode',
+          'votingWindowValue',
+          'votingCutoffHour',
+          'votingCutoffMinute',
+          'createdAt',
+          'updatedAt',
+          'termName',
+          'termStartDateKey',
+          'termEndDateKey',
+          'pausedPeriods'
         ]) &&
         isStringInRange(data.name, 1, 80) &&
         isStringInRange(data.description, 0, 200) &&
@@ -272,7 +378,16 @@ service cloud.firestore {
         isIntInRange(data.votingCutoffHour, 0, 23) &&
         isIntInRange(data.votingCutoffMinute, 0, 59) &&
         data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        data.updatedAt is timestamp &&
+        (!('termName' in data) || isStringInRange(data.termName, 0, 80)) &&
+        (!('termStartDateKey' in data) || isNullableDateKey(data.termStartDateKey)) &&
+        (!('termEndDateKey' in data) || isNullableDateKey(data.termEndDateKey)) &&
+        (!('termStartDateKey' in data) ||
+          !('termEndDateKey' in data) ||
+          data.termStartDateKey == null ||
+          data.termEndDateKey == null ||
+          data.termStartDateKey <= data.termEndDateKey) &&
+        (!('pausedPeriods' in data) || isValidPausedPeriodList(data.pausedPeriods));
     }
 
     function isValidMember(data, uid) {
@@ -328,7 +443,7 @@ service cloud.firestore {
           'createdAt'
         ]) &&
         isStringInRange(data.title, 1, 100) &&
-        data.type in ['lecture', 'section'] &&
+        data.type in ['lecture', 'section', 'project', 'midterm', 'finalExam'] &&
         isStringInRange(data.location, 0, 100) &&
         data.isRecurring is bool &&
         (
@@ -353,7 +468,7 @@ service cloud.firestore {
     }
 
     function isValidVote(data, voteId) {
-      return hasExactFields([
+      return hasRequiredFields([
           'dateKey',
           'uid',
           'displayName',
@@ -361,13 +476,24 @@ service cloud.firestore {
           'note',
           'updatedAt'
         ]) &&
+        hasOnlyAllowedFields([
+          'dateKey',
+          'uid',
+          'displayName',
+          'status',
+          'note',
+          'updatedAt',
+          'attendedSessionIds'
+        ]) &&
         isDateKey(data.dateKey) &&
         isStringInRange(data.uid, 1, 128) &&
         voteId == data.dateKey + '_' + data.uid &&
         isStringInRange(data.displayName, 1, 50) &&
         data.status in ['attending', 'absent'] &&
         isStringInRange(data.note, 0, 140) &&
-        data.updatedAt is timestamp;
+        data.updatedAt is timestamp &&
+        (!('attendedSessionIds' in data) ||
+          isValidSessionIdList(data.attendedSessionIds));
     }
 
     function isValidReminder(data) {
@@ -382,6 +508,25 @@ service cloud.firestore {
         isStringInRange(data.body, 1, 250) &&
         isDateKey(data.dateKey) &&
         isStringInRange(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return hasExactFields([
+          'uid',
+          'displayName',
+          'avatarColor',
+          'dateKey',
+          'fromStatus',
+          'toStatus',
+          'createdAt'
+        ]) &&
+        isStringInRange(data.uid, 1, 128) &&
+        isStringInRange(data.displayName, 1, 50) &&
+        isIntInRange(data.avatarColor, 0, 7) &&
+        isDateKey(data.dateKey) &&
+        data.fromStatus in ['pending', 'attending', 'absent'] &&
+        data.toStatus in ['attending', 'absent'] &&
         data.createdAt is timestamp;
     }
 
@@ -580,10 +725,26 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if false;
       }
+
+      // -------------------------------------------------------------
+      // 9. Activities Subcollection (Immutable Mini Activity Feed)
+      // -------------------------------------------------------------
+      match /activities/{activityId} {
+        allow read: if isGroupMember(groupId);
+
+        allow create: if isGroupMember(groupId) &&
+          uidUnchanged() &&
+          request.resource.data.uid == request.auth.uid &&
+          isValidActivity(request.resource.data);
+
+        allow update: if false;
+        allow delete: if false;
+      }
     }
 
     // ===============================================================
-    // 9. Default Deny Fallback
+    // 10. Default Deny Fallback
+    // (deviceLinkCodes, appMeta, nudgeLogs, etc. remain server-only)
     // ===============================================================
 
     match /{document=**} {

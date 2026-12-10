@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import '../../domain/models/class_session.dart';
+import '../../domain/models/group_model.dart';
 import '../../domain/utils/date_key_utils.dart';
 
 @pragma('vm:entry-point')
@@ -138,20 +139,17 @@ class NotificationService {
   /// following day actually has at least one scheduled lecture or section.
   /// Clears any stale reminders for days without classes.
   Future<void> syncGroupClassReminders({
-    required String groupId,
-    required String groupName,
-    required int hour,
-    required int minute,
+    required GroupModel group,
     required List<ClassSession> sessions,
     required String localeCode,
   }) async {
     if (kIsWeb) return;
     try {
-      await cancelGroupReminder(groupId);
+      await cancelGroupReminder(group.id);
       if (!isAuthorized || sessions.isEmpty) return;
 
       _ensureTimezoneInitialized();
-      final baseId = _groupBaseNotificationId(groupId);
+      final baseId = _groupBaseNotificationId(group.id);
       final now = tz.TZDateTime.now(tz.local);
 
       for (var dayOffset = 0; dayOffset < _localReminderWindowDays; dayOffset++) {
@@ -159,8 +157,9 @@ class NotificationService {
           DateTime(now.year, now.month, now.day).add(Duration(days: dayOffset)),
         );
         final classDay = notifyDay.add(const Duration(days: 1));
-        final classCount =
-            sessions.where((s) => s.occursOnDate(classDay)).length;
+        final classCount = sessions
+            .where((s) => s.occursOnDate(classDay, group: group))
+            .length;
         if (classCount == 0) continue;
 
         final scheduled = tz.TZDateTime(
@@ -168,14 +167,14 @@ class NotificationService {
           notifyDay.year,
           notifyDay.month,
           notifyDay.day,
-          hour.clamp(0, 23),
-          minute.clamp(0, 59),
+          group.notificationHour.clamp(0, 23),
+          group.notificationMinute.clamp(0, 59),
         );
         if (!scheduled.isAfter(now)) continue;
 
         final title = localeCode == 'en'
-            ? 'ZapiraAttendance • $groupName'
-            : 'حضور الزبيرة • $groupName';
+            ? 'ZapiraAttendance • ${group.name}'
+            : 'حضور الزبيرة • ${group.name}';
         final body = localeCode == 'en'
             ? 'You have $classCount class(es) tomorrow! Tap to confirm if you’re attending.'
             : 'بكرة عندكم $classCount محاضرة/سكشن! ادخل أكد هتحضر ولا لا.';

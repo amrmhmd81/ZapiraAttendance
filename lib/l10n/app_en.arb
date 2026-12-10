@@ -282,5 +282,79 @@
   "appUpdateFailed": "Couldn't download update. Please try again.",
   "checkForUpdates": "Check for Updates",
   "appUpToDate": "You're on the latest version!",
-  "appVersionTitle": "App Updates"
+  "appVersionTitle": "App Updates",
+  "projectDiscussion": "Project",
+  "midtermExam": "Midterm",
+  "finalExam": "Final Exam",
+  "selectSessionsToAttend": "Pick which classes you'll attend",
+  "attendingAllSessions": "All classes",
+  "attendingSessionsCount": "{count}/{total} classes",
+  "@attendingSessionsCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "cancelForThisDay": "Cancel today only",
+  "cancelSessionDayConfirm": "Cancel \"{title}\" for {date} only? The weekly schedule will stay intact.",
+  "@cancelSessionDayConfirm": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "sessionCancelledForDay": "Cancelled for this date only",
+  "cancelledDatesTitle": "Cancelled dates",
+  "restoreDate": "Restore",
+  "termSettingsTitle": "Semester & Phases",
+  "termNameLabel": "Semester Name",
+  "termNameHint": "e.g. Fall 2026",
+  "termStartDate": "Term Start",
+  "termEndDate": "Weekly Classes End",
+  "notSet": "Not set",
+  "pausedPeriodsTitle": "Pause Weekly Classes",
+  "pausedPeriodsDesc": "Temporarily pauses recurring lectures & sections (e.g. midterms or project discussions) while keeping dated special events active.",
+  "addPausedPeriod": "Add Pause Period",
+  "pausePeriodLabel": "Period Name",
+  "pausePeriodHint": "e.g. Project Discussions",
+  "pausedBanner": "Weekly classes paused: {label}",
+  "@pausedBanner": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "squadRanksTitle": "Squad Ranks",
+  "rankBronze": "Bronze",
+  "rankSilver": "Silver",
+  "rankGold": "Gold",
+  "rankPlatinum": "Platinum",
+  "rankDiamond": "Diamond",
+  "streakDays": "{count} streak",
+  "@streakDays": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "attendedOutOf": "{attended}/{total} days",
+  "@attendedOutOf": {
+    "placeholders": {
+      "attended": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "noClassDaysYet": "No class days recorded yet in this term.",
+  "nudgeButton": "Nudge",
+  "nudgeSent": "Nudged {name}!",
+  "@nudgeSent": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "nudgeCooldown": "Already nudged recently! Try again later.",
+  "recentActivityTitle": "Recent Changes",
+  "activityVotedAttending": "voted Attending",
+  "activityVotedAbsent": "voted Absent",
+  "activityChangedToAttending": "switched Absent → Attending",
+  "activityChangedToAbsent": "switched Attending → Absent",
+  "forceUpdateRequiredNote": "This update is required to continue using ZapiraAttendance."
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:zapira_attendance/domain/models/attendance_vote.dart';
+import 'package:zapira_attendance/domain/models/class_session.dart';
+import 'package:zapira_attendance/domain/models/group_member.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
@@ -9,16 +11,41 @@ import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 import 'package:zapira_attendance/ui/features/group/view_models/group_detail_view_model.dart';
 
 /// Displays squad attendance for a specific day with a persistent List / Grid
-/// view switcher and rounded green ("حضر") / red ("محضرش") badges.
+/// view switcher, per-session attendance chips, optional Nudge button for
+/// non-voters, and rounded green ("حضر") / red ("محضرش") badges.
 class AttendanceRosterWidget extends StatelessWidget {
   const AttendanceRosterWidget({
     super.key,
     required this.rows,
     required this.currentUid,
+    this.daySessions = const [],
+    this.onNudge,
   });
 
   final List<MemberAttendanceRow> rows;
   final String currentUid;
+  final List<ClassSession> daySessions;
+  final Future<void> Function(GroupMember member)? onNudge;
+
+  String? _sessionSummary(
+    MemberAttendanceRow row,
+    AppLocalizations l10n,
+  ) {
+    if (row.status != AttendanceStatus.attending || daySessions.length <= 1) {
+      return null;
+    }
+    if (row.attendedSessionIds.isEmpty ||
+        row.attendedSessionIds.length >= daySessions.length) {
+      return null;
+    }
+    final titles = daySessions
+        .where((s) => row.attendedSessionIds.contains(s.id))
+        .map((s) => s.title)
+        .toList();
+    if (titles.isEmpty) return null;
+    if (titles.length <= 2) return titles.join(' • ');
+    return l10n.attendingSessionsCount(titles.length, daySessions.length);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,12 +149,22 @@ class AttendanceRosterWidget extends StatelessWidget {
                   crossAxisCount: crossAxisCount,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  mainAxisExtent: 158,
+                  mainAxisExtent: 186,
                 ),
-                itemBuilder: (context, index) => _GridMemberCard(
-                  row: rows[index],
-                  isMe: rows[index].member.uid == currentUid,
-                ),
+                itemBuilder: (context, index) {
+                  final row = rows[index];
+                  final isMe = row.member.uid == currentUid;
+                  return _GridMemberCard(
+                    row: row,
+                    isMe: isMe,
+                    sessionSummary: _sessionSummary(row, l10n),
+                    onNudge: (!isMe &&
+                            row.status == AttendanceStatus.pending &&
+                            onNudge != null)
+                        ? () => onNudge!(row.member)
+                        : null,
+                  );
+                },
               );
             },
           )
@@ -137,10 +174,20 @@ class AttendanceRosterWidget extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: rows.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _ListMemberCard(
-              row: rows[index],
-              isMe: rows[index].member.uid == currentUid,
-            ),
+            itemBuilder: (context, index) {
+              final row = rows[index];
+              final isMe = row.member.uid == currentUid;
+              return _ListMemberCard(
+                row: row,
+                isMe: isMe,
+                sessionSummary: _sessionSummary(row, l10n),
+                onNudge: (!isMe &&
+                        row.status == AttendanceStatus.pending &&
+                        onNudge != null)
+                    ? () => onNudge!(row.member)
+                    : null,
+              );
+            },
           ),
       ],
     );
@@ -186,10 +233,17 @@ class _StatPill extends StatelessWidget {
 }
 
 class _ListMemberCard extends StatelessWidget {
-  const _ListMemberCard({required this.row, required this.isMe});
+  const _ListMemberCard({
+    required this.row,
+    required this.isMe,
+    this.sessionSummary,
+    this.onNudge,
+  });
 
   final MemberAttendanceRow row;
   final bool isMe;
+  final String? sessionSummary;
+  final VoidCallback? onNudge;
 
   @override
   Widget build(BuildContext context) {
@@ -247,6 +301,18 @@ class _ListMemberCard extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (sessionSummary != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      sessionSummary!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   if (row.note.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
@@ -261,7 +327,16 @@ class _ListMemberCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
+            if (onNudge != null) ...[
+              IconButton.filledTonal(
+                tooltip: l10n.nudgeButton,
+                visualDensity: VisualDensity.compact,
+                onPressed: onNudge,
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+              ),
+              const SizedBox(width: 6),
+            ],
             AttendanceBadge(status: row.status),
           ],
         ),
@@ -271,10 +346,17 @@ class _ListMemberCard extends StatelessWidget {
 }
 
 class _GridMemberCard extends StatelessWidget {
-  const _GridMemberCard({required this.row, required this.isMe});
+  const _GridMemberCard({
+    required this.row,
+    required this.isMe,
+    this.sessionSummary,
+    this.onNudge,
+  });
 
   final MemberAttendanceRow row;
   final bool isMe;
+  final String? sessionSummary;
+  final VoidCallback? onNudge;
 
   @override
   Widget build(BuildContext context) {
@@ -291,9 +373,9 @@ class _GridMemberCard extends StatelessWidget {
             MemberAvatar(
               name: row.member.displayName,
               colorIndex: row.member.avatarColor,
-              radius: 24,
+              radius: 22,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -321,7 +403,19 @@ class _GridMemberCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (row.note.isNotEmpty) ...[
+            if (sessionSummary != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                sessionSummary!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: cs.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ] else if (row.note.isNotEmpty) ...[
               const SizedBox(height: 3),
               Text(
                 row.note,
@@ -335,7 +429,24 @@ class _GridMemberCard extends StatelessWidget {
               ),
             ],
             const Spacer(),
-            AttendanceBadge(status: row.status, compact: true),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AttendanceBadge(status: row.status, compact: true),
+                if (onNudge != null) ...[
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    tooltip: l10n.nudgeButton,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onNudge,
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
       ),

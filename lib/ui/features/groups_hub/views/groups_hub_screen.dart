@@ -8,6 +8,7 @@ import 'package:zapira_attendance/domain/models/group_model.dart';
 import 'package:zapira_attendance/domain/models/join_request.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
+import 'package:zapira_attendance/ui/core/widgets/app_logo.dart';
 import 'package:zapira_attendance/ui/core/widgets/app_update_dialog.dart';
 import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 
@@ -149,14 +150,7 @@ class _GroupsHubScreenState extends State<GroupsHubScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: cs.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(Icons.groups_rounded, color: cs.primary, size: 22),
-            ),
+            const AppLogo(size: 36, borderRadius: 10),
             const SizedBox(width: 12),
             Text(l10n.appTitle),
           ],

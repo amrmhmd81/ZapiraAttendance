@@ -568,4 +568,141 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appVersionTitle => 'App Updates';
+
+  @override
+  String get projectDiscussion => 'Project';
+
+  @override
+  String get midtermExam => 'Midterm';
+
+  @override
+  String get finalExam => 'Final Exam';
+
+  @override
+  String get selectSessionsToAttend => 'Pick which classes you\'ll attend';
+
+  @override
+  String get attendingAllSessions => 'All classes';
+
+  @override
+  String attendingSessionsCount(int count, int total) {
+    return '$count/$total classes';
+  }
+
+  @override
+  String get cancelForThisDay => 'Cancel today only';
+
+  @override
+  String cancelSessionDayConfirm(String title, String date) {
+    return 'Cancel \"$title\" for $date only? The weekly schedule will stay intact.';
+  }
+
+  @override
+  String get sessionCancelledForDay => 'Cancelled for this date only';
+
+  @override
+  String get cancelledDatesTitle => 'Cancelled dates';
+
+  @override
+  String get restoreDate => 'Restore';
+
+  @override
+  String get termSettingsTitle => 'Semester & Phases';
+
+  @override
+  String get termNameLabel => 'Semester Name';
+
+  @override
+  String get termNameHint => 'e.g. Fall 2026';
+
+  @override
+  String get termStartDate => 'Term Start';
+
+  @override
+  String get termEndDate => 'Weekly Classes End';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get pausedPeriodsTitle => 'Pause Weekly Classes';
+
+  @override
+  String get pausedPeriodsDesc =>
+      'Temporarily pauses recurring lectures & sections (e.g. midterms or project discussions) while keeping dated special events active.';
+
+  @override
+  String get addPausedPeriod => 'Add Pause Period';
+
+  @override
+  String get pausePeriodLabel => 'Period Name';
+
+  @override
+  String get pausePeriodHint => 'e.g. Project Discussions';
+
+  @override
+  String pausedBanner(String label) {
+    return 'Weekly classes paused: $label';
+  }
+
+  @override
+  String get squadRanksTitle => 'Squad Ranks';
+
+  @override
+  String get rankBronze => 'Bronze';
+
+  @override
+  String get rankSilver => 'Silver';
+
+  @override
+  String get rankGold => 'Gold';
+
+  @override
+  String get rankPlatinum => 'Platinum';
+
+  @override
+  String get rankDiamond => 'Diamond';
+
+  @override
+  String streakDays(int count) {
+    return '$count streak';
+  }
+
+  @override
+  String attendedOutOf(int attended, int total) {
+    return '$attended/$total days';
+  }
+
+  @override
+  String get noClassDaysYet => 'No class days recorded yet in this term.';
+
+  @override
+  String get nudgeButton => 'Nudge';
+
+  @override
+  String nudgeSent(String name) {
+    return 'Nudged $name!';
+  }
+
+  @override
+  String get nudgeCooldown => 'Already nudged recently! Try again later.';
+
+  @override
+  String get recentActivityTitle => 'Recent Changes';
+
+  @override
+  String get activityVotedAttending => 'voted Attending';
+
+  @override
+  String get activityVotedAbsent => 'voted Absent';
+
+  @override
+  String get activityChangedToAttending => 'switched Absent → Attending';
+
+  @override
+  String get activityChangedToAbsent => 'switched Attending → Absent';
+
+  @override
+  String get forceUpdateRequiredNote =>
+      'This update is required to continue using ZapiraAttendance.';
 }

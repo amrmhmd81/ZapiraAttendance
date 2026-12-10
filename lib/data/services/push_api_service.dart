@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../domain/utils/date_key_utils.dart';
 
+enum NudgeResult { sent, cooldown, failed }
+
 class DeviceLinkCodeResult {
   const DeviceLinkCodeResult({
     required this.code,
@@ -68,6 +70,43 @@ class PushApiService {
       'body': body,
       'dateKey': dateKey,
     });
+  }
+
+  Future<NudgeResult> nudgeMember({
+    required String groupId,
+    required String targetUid,
+    required String dateKey,
+  }) async {
+    if (!isConfigured) return NudgeResult.failed;
+    try {
+      final token = await _auth.currentUser?.getIdToken();
+      if (token == null || token.isEmpty) return NudgeResult.failed;
+
+      final uri = Uri.parse('$_baseUrl/api/notify/nudge');
+      final res = await _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'groupId': groupId,
+              'targetUid': targetUid,
+              'dateKey': dateKey,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (res.statusCode == 429) return NudgeResult.cooldown;
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return NudgeResult.sent;
+      }
+      return NudgeResult.failed;
+    } catch (e) {
+      debugPrint('PushApiService nudgeMember error: $e');
+      return NudgeResult.failed;
+    }
   }
 
   Future<DeviceLinkCodeResult> createDeviceLinkCode() async {

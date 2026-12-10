@@ -16,6 +16,7 @@ class AppReleaseInfo {
     required this.apkUrl,
     required this.fileName,
     required this.sizeBytes,
+    this.isForced = false,
   });
 
   final String version;
@@ -25,6 +26,7 @@ class AppReleaseInfo {
   final String apkUrl;
   final String fileName;
   final int sizeBytes;
+  final bool isForced;
 }
 
 class AppUpdateService {
@@ -47,7 +49,7 @@ class AppUpdateService {
       final info = await PackageInfo.fromPlatform();
       return normalizeVersion(info.version);
     } catch (_) {
-      return '1.1.0';
+      return '1.2.0';
     }
   }
 
@@ -87,14 +89,22 @@ class AppUpdateService {
         return null;
       }
 
+      final minSupported = normalizeVersion(
+        data['minSupportedVersion'] as String? ?? '1.0.0',
+      );
+      final forceFlag = data['forceUpdate'] == true;
+      final isForced =
+          forceFlag || isNewerVersion(minSupported, current);
+
       return AppReleaseInfo(
         version: latestVersion,
         tag: data['tag'] as String? ?? 'v$latestVersion',
         title: data['title'] as String? ?? 'v$latestVersion',
-        notes: (data['notes'] as String? ?? '').trim(),
+        notes: (data['notes'] as String? ?? '').replaceAll('[FORCE]', '').trim(),
         apkUrl: data['apkUrl'] as String? ?? '',
         fileName: data['fileName'] as String? ?? 'ZapiraAttendance.apk',
         sizeBytes: (data['sizeBytes'] as num?)?.toInt() ?? 0,
+        isForced: isForced,
       );
     } catch (e) {
       debugPrint('AppUpdateService checkForUpdate error: $e');

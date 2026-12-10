@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../domain/models/activity_event.dart';
 import '../../domain/models/attendance_vote.dart';
 import '../../domain/models/class_session.dart';
 import '../../domain/models/group_member.dart';
@@ -302,6 +303,15 @@ class GroupRepository {
       'votingWindowValue': updated.votingWindowValue.clamp(0, 365),
       'votingCutoffHour': updated.votingCutoffHour.clamp(0, 23),
       'votingCutoffMinute': updated.votingCutoffMinute.clamp(0, 59),
+      'termName': updated.termName.trim(),
+      'termStartDateKey': (updated.termStartDateKey?.isNotEmpty ?? false)
+          ? updated.termStartDateKey
+          : null,
+      'termEndDateKey': (updated.termEndDateKey?.isNotEmpty ?? false)
+          ? updated.termEndDateKey
+          : null,
+      'pausedPeriods':
+          updated.pausedPeriods.take(20).map((p) => p.toMap()).toList(),
       'updatedAt': Timestamp.fromDate(now),
     });
     batch.update(_inviteCodesRef.doc(updated.inviteCode), {
@@ -354,7 +364,44 @@ class GroupRepository {
         .delete();
   }
 
+  Future<void> cancelSessionForDate({
+    required String groupId,
+    required ClassSession session,
+    required String dateKey,
+  }) async {
+    if (!session.isRecurring) {
+      await deleteSession(groupId: groupId, sessionId: session.id);
+      return;
+    }
+    final nextExcluded = {...session.excludedDates, dateKey}.toList()..sort();
+    await updateSession(
+      groupId: groupId,
+      session: session.copyWith(excludedDates: nextExcluded.take(100).toList()),
+    );
+  }
+
+  Future<void> restoreSessionDate({
+    required String groupId,
+    required ClassSession session,
+    required String dateKey,
+  }) async {
+    final nextExcluded =
+        session.excludedDates.where((d) => d != dateKey).toList();
+    await updateSession(
+      groupId: groupId,
+      session: session.copyWith(excludedDates: nextExcluded),
+    );
+  }
+
   // ---- Attendance Votes ----
+
+  Stream<List<AttendanceVote>> streamAllVotes(String groupId) {
+    return _groupsRef
+        .doc(groupId)
+        .collection('votes')
+        .snapshots()
+        .map((snap) => snap.docs.map(AttendanceVote.fromFirestore).toList());
+  }
 
   Stream<List<AttendanceVote>> streamVotesForDate({
     required String groupId,
@@ -377,6 +424,47 @@ class GroupRepository {
         .collection('votes')
         .doc(vote.docId)
         .set(vote.toFirestore());
+  }
+
+  // ---- Mini Activity Feed ----
+
+  Stream<List<ActivityEvent>> streamRecentActivities(
+    String groupId, {
+    int limit = 15,
+  }) {
+    return _groupsRef
+        .doc(groupId)
+        .collection('activities')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snap) => snap.docs.map(ActivityEvent.fromFirestore).toList());
+  }
+
+  Future<void> recordActivity({
+    required String groupId,
+    required ActivityEvent event,
+  }) async {
+    await _groupsRef
+        .doc(groupId)
+        .collection('activities')
+        .add(event.toFirestore());
+  }
+
+  // ---- Nudge Member ----
+
+  Future<NudgeResult> nudgeMember({
+    required String groupId,
+    required String targetUid,
+    required String dateKey,
+  }) async {
+    final api = _pushApi;
+    if (api == null) return NudgeResult.failed;
+    return api.nudgeMember(
+      groupId: groupId,
+      targetUid: targetUid,
+      dateKey: dateKey,
+    );
   }
 
   // ---- Manual Reminder Trigger ----

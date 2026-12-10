@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:zapira_attendance/data/services/push_api_service.dart';
 import 'package:zapira_attendance/domain/models/attendance_vote.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
+import 'package:zapira_attendance/domain/models/group_member.dart';
 import 'package:zapira_attendance/domain/utils/date_key_utils.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
+import 'package:zapira_attendance/ui/core/widgets/session_type_style.dart';
 import 'package:zapira_attendance/ui/features/group/view_models/group_detail_view_model.dart';
 import 'package:zapira_attendance/ui/features/group/widgets/attendance_roster_widget.dart';
 
@@ -28,11 +31,66 @@ class _CalendarTabState extends State<CalendarTab> {
 
   Color? _dayHighlightColor(List<ClassSession> daySessions) {
     if (daySessions.isEmpty) return null;
-    final hasLecture = daySessions.any((s) => s.type == SessionType.lecture);
-    final hasSection = daySessions.any((s) => s.type == SessionType.section);
-    if (hasLecture && hasSection) return AppTheme.bothSessionsColor;
-    if (hasLecture) return AppTheme.lectureColor;
-    return AppTheme.sectionColor;
+    final types = daySessions.map((s) => s.type).toSet();
+    if (types.contains(SessionType.finalExam)) return AppTheme.finalExamColor;
+    if (types.contains(SessionType.midterm)) return AppTheme.midtermColor;
+    if (types.contains(SessionType.project)) return AppTheme.projectColor;
+    if (types.length > 1) return AppTheme.bothSessionsColor;
+    return SessionTypeStyle.colorOf(types.first);
+  }
+
+  Future<void> _confirmCancelForDay(
+    BuildContext context,
+    GroupDetailViewModel vm,
+    ClassSession session,
+    DateTime date,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
+    final dateStr = DateKeyUtils.formatReadableDate(date, locale);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.cancelForThisDay),
+        content: Text(l10n.cancelSessionDayConfirm(session.title, dateStr)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.absentRed),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await vm.cancelSessionForDate(session, date);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.sessionCancelledForDay)),
+        );
+      }
+    }
+  }
+
+  Future<void> _nudge(
+    BuildContext context,
+    GroupDetailViewModel vm,
+    GroupMember member,
+    DateTime date,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final res = await vm.nudgeMember(targetUid: member.uid, date: date);
+    if (!context.mounted) return;
+    final msg = switch (res) {
+      NudgeResult.sent => l10n.nudgeSent(member.displayName),
+      NudgeResult.cooldown => l10n.nudgeCooldown,
+      NudgeResult.failed => l10n.errorGeneric,
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -170,7 +228,7 @@ class _CalendarTabState extends State<CalendarTab> {
             const Divider(height: 1),
             const SizedBox(height: 12),
             Wrap(
-              spacing: 14,
+              spacing: 12,
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
@@ -183,8 +241,16 @@ class _CalendarTabState extends State<CalendarTab> {
                   label: l10n.sectionDayLegend,
                 ),
                 _LegendItem(
-                  color: AppTheme.bothSessionsColor,
-                  label: l10n.bothDayLegend,
+                  color: AppTheme.projectColor,
+                  label: l10n.projectDiscussion,
+                ),
+                _LegendItem(
+                  color: AppTheme.midtermColor,
+                  label: l10n.midtermExam,
+                ),
+                _LegendItem(
+                  color: AppTheme.finalExamColor,
+                  label: l10n.finalExam,
                 ),
               ],
             ),
@@ -209,10 +275,44 @@ class _CalendarTabState extends State<CalendarTab> {
     final myVote = vm.myVoteFor(votes);
     final policy = vm.evaluateVotingForDate(selected);
     final rows = vm.buildAttendanceRows(votes);
+    final paused = vm.activePausedPeriodFor(selected);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (paused != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.projectColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppTheme.projectColor.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.pause_circle_outline_rounded,
+                    color: AppTheme.projectColor,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.pausedBanner(paused.label),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppTheme.projectColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -237,9 +337,7 @@ class _CalendarTabState extends State<CalendarTab> {
                   )
                 else
                   ...sessions.map((s) {
-                    final color = s.type == SessionType.lecture
-                        ? AppTheme.lectureColor
-                        : AppTheme.sectionColor;
+                    final color = SessionTypeStyle.colorOf(s.type);
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
@@ -259,9 +357,7 @@ class _CalendarTabState extends State<CalendarTab> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
-                              s.type == SessionType.lecture
-                                  ? Icons.menu_book_rounded
-                                  : Icons.science_rounded,
+                              SessionTypeStyle.iconOf(s.type),
                               color: color,
                               size: 20,
                             ),
@@ -298,9 +394,7 @@ class _CalendarTabState extends State<CalendarTab> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              s.type == SessionType.lecture
-                                  ? l10n.lecture
-                                  : l10n.section,
+                              SessionTypeStyle.labelOf(s.type, l10n),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -308,6 +402,24 @@ class _CalendarTabState extends State<CalendarTab> {
                               ),
                             ),
                           ),
+                          if (vm.isAdmin) ...[
+                            const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: l10n.cancelForThisDay,
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.event_busy_rounded,
+                                size: 20,
+                                color: AppTheme.absentRed,
+                              ),
+                              onPressed: () => _confirmCancelForDay(
+                                context,
+                                vm,
+                                s,
+                                selected,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     );
@@ -373,6 +485,10 @@ class _CalendarTabState extends State<CalendarTab> {
           AttendanceRosterWidget(
             rows: rows,
             currentUid: vm.currentUser.uid,
+            daySessions: sessions,
+            onNudge: policy.canVote
+                ? (member) => _nudge(context, vm, member, selected)
+                : null,
           ),
         ],
       ],
@@ -447,15 +563,15 @@ class _LegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
+          width: 11,
+          height: 11,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(4),
           ),
         ),
-        const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(width: 5),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
       ],
     );
   }

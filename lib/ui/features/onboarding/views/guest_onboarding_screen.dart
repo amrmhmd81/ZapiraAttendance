@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
 import 'package:zapira_attendance/ui/core/view_models/app_view_model.dart';
+import 'package:zapira_attendance/ui/core/widgets/app_logo.dart';
 import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 
 class GuestOnboardingScreen extends StatefulWidget {
@@ -106,24 +107,8 @@ class _GuestOnboardingScreenState extends State<GuestOnboardingScreen> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Center(
-                                child: Container(
-                                  width: 68,
-                                  height: 68,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [cs.primary, cs.secondary],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    borderRadius: BorderRadius.circular(22),
-                                  ),
-                                  child: const Icon(
-                                    Icons.groups_rounded,
-                                    size: 36,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                              const Center(
+                                child: AppLogo(size: 74, borderRadius: 22),
                               ),
                               const SizedBox(height: 20),
                               Text(

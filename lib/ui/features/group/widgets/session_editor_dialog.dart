@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
 import 'package:zapira_attendance/domain/utils/date_key_utils.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
-import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
+import 'package:zapira_attendance/ui/core/widgets/session_type_style.dart';
 
 class SessionEditorDialog extends StatefulWidget {
   const SessionEditorDialog({
@@ -39,7 +39,7 @@ class _SessionEditorDialogState extends State<SessionEditorDialog> {
     _titleCtrl = TextEditingController(text: e?.title ?? '');
     _locationCtrl = TextEditingController(text: e?.location ?? '');
     _type = e?.type ?? SessionType.lecture;
-    _isRecurring = e?.isRecurring ?? true;
+    _isRecurring = e?.isRecurring ?? !_type.isSpecialEvent;
     final defaultDate = widget.initialDate ?? DateKeyUtils.tomorrow();
     _weekday = e?.weekday ?? defaultDate.weekday;
     _specificDate = (e?.dateKey != null)
@@ -154,7 +154,7 @@ class _SessionEditorDialogState extends State<SessionEditorDialog> {
         widget.existing == null ? l10n.addSession : l10n.editSession,
       ),
       content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: const BoxConstraints(maxWidth: 460),
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
@@ -173,28 +173,41 @@ class _SessionEditorDialogState extends State<SessionEditorDialog> {
                       (v == null || v.trim().isEmpty) ? l10n.sessionTitle : null,
                 ),
                 const SizedBox(height: 14),
-                SegmentedButton<SessionType>(
-                  segments: [
-                    ButtonSegment(
-                      value: SessionType.lecture,
-                      icon: const Icon(
-                        Icons.menu_book_rounded,
-                        color: AppTheme.lectureColor,
+                Text(
+                  l10n.sessionType,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: SessionType.values.map((t) {
+                    final color = SessionTypeStyle.colorOf(t);
+                    final selected = _type == t;
+                    return ChoiceChip(
+                      avatar: Icon(
+                        SessionTypeStyle.iconOf(t),
+                        size: 16,
+                        color: selected ? Colors.white : color,
                       ),
-                      label: Text(l10n.lecture),
-                    ),
-                    ButtonSegment(
-                      value: SessionType.section,
-                      icon: const Icon(
-                        Icons.science_rounded,
-                        color: AppTheme.sectionColor,
+                      label: Text(SessionTypeStyle.labelOf(t, l10n)),
+                      selected: selected,
+                      selectedColor: color,
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : null,
+                        fontWeight: FontWeight.w600,
                       ),
-                      label: Text(l10n.section),
-                    ),
-                  ],
-                  selected: {_type},
-                  onSelectionChanged: (set) =>
-                      setState(() => _type = set.first),
+                      onSelected: (_) {
+                        setState(() {
+                          _type = t;
+                          // Special college events default to specific dates
+                          if (widget.existing == null) {
+                            _isRecurring = !t.isSpecialEvent;
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(

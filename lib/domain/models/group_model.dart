@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/date_key_utils.dart';
 
 enum VotingWindowMode {
   dayBefore('dayBefore'),
@@ -17,6 +18,42 @@ enum VotingWindowMode {
   }
 }
 
+class PausedPeriod {
+  const PausedPeriod({
+    required this.id,
+    required this.label,
+    required this.startDateKey,
+    required this.endDateKey,
+  });
+
+  final String id;
+  final String label;
+  final String startDateKey;
+  final String endDateKey;
+
+  bool containsDateKey(String key) {
+    return key.compareTo(startDateKey) >= 0 && key.compareTo(endDateKey) <= 0;
+  }
+
+  factory PausedPeriod.fromMap(Map<String, dynamic> map) {
+    return PausedPeriod(
+      id: (map['id'] as String? ?? '').trim(),
+      label: (map['label'] as String? ?? '').trim(),
+      startDateKey: (map['startDateKey'] as String? ?? '').trim(),
+      endDateKey: (map['endDateKey'] as String? ?? '').trim(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'label': label.trim(),
+      'startDateKey': startDateKey,
+      'endDateKey': endDateKey,
+    };
+  }
+}
+
 class GroupModel {
   const GroupModel({
     required this.id,
@@ -32,6 +69,10 @@ class GroupModel {
     this.votingWindowValue = 1,
     this.votingCutoffHour = 23,
     this.votingCutoffMinute = 59,
+    this.termName = '',
+    this.termStartDateKey,
+    this.termEndDateKey,
+    this.pausedPeriods = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -49,6 +90,13 @@ class GroupModel {
   final int votingWindowValue;
   final int votingCutoffHour;
   final int votingCutoffMinute;
+
+  /// Optional semester / term configuration.
+  final String termName;
+  final String? termStartDateKey;
+  final String? termEndDateKey;
+  final List<PausedPeriod> pausedPeriods;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -56,8 +104,44 @@ class GroupModel {
 
   String get inviteLink => 'https://zapira-attendance-81.web.app/join/$inviteCode';
 
+  /// Returns the active [PausedPeriod] covering [date], if any.
+  PausedPeriod? activePausedPeriodOn(DateTime date) {
+    final key = DateKeyUtils.toDateKey(date);
+    for (final p in pausedPeriods) {
+      if (p.containsDateKey(key)) return p;
+    }
+    return null;
+  }
+
+  /// True when weekly recurring lectures/sections should NOT run on [date]
+  /// (either outside term start/end bounds or inside a paused period such as
+  /// midterm week or project discussions).
+  bool isWeeklyClassesPausedOn(DateTime date) {
+    final key = DateKeyUtils.toDateKey(date);
+    if (termStartDateKey != null &&
+        termStartDateKey!.isNotEmpty &&
+        key.compareTo(termStartDateKey!) < 0) {
+      return true;
+    }
+    if (termEndDateKey != null &&
+        termEndDateKey!.isNotEmpty &&
+        key.compareTo(termEndDateKey!) > 0) {
+      return true;
+    }
+    return activePausedPeriodOn(date) != null;
+  }
+
   factory GroupModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
+    final rawPaused = data['pausedPeriods'] as List? ?? const [];
+    final paused = rawPaused
+        .whereType<Map>()
+        .map((m) => PausedPeriod.fromMap(Map<String, dynamic>.from(m)))
+        .where(
+          (p) => p.startDateKey.isNotEmpty && p.endDateKey.isNotEmpty,
+        )
+        .toList();
+
     return GroupModel(
       id: doc.id,
       name: (data['name'] as String? ?? '').trim(),
@@ -75,6 +159,10 @@ class GroupModel {
       votingWindowValue: (data['votingWindowValue'] as num?)?.toInt() ?? 1,
       votingCutoffHour: (data['votingCutoffHour'] as num?)?.toInt() ?? 23,
       votingCutoffMinute: (data['votingCutoffMinute'] as num?)?.toInt() ?? 59,
+      termName: (data['termName'] as String? ?? '').trim(),
+      termStartDateKey: data['termStartDateKey'] as String?,
+      termEndDateKey: data['termEndDateKey'] as String?,
+      pausedPeriods: paused,
       createdAt: _parseTimestamp(data['createdAt']),
       updatedAt: _parseTimestamp(data['updatedAt']),
     );
@@ -94,6 +182,12 @@ class GroupModel {
       'votingWindowValue': votingWindowValue.clamp(0, 365),
       'votingCutoffHour': votingCutoffHour.clamp(0, 23),
       'votingCutoffMinute': votingCutoffMinute.clamp(0, 59),
+      'termName': termName.trim(),
+      'termStartDateKey':
+          (termStartDateKey?.isNotEmpty ?? false) ? termStartDateKey : null,
+      'termEndDateKey':
+          (termEndDateKey?.isNotEmpty ?? false) ? termEndDateKey : null,
+      'pausedPeriods': pausedPeriods.take(20).map((p) => p.toMap()).toList(),
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -111,6 +205,12 @@ class GroupModel {
     int? votingWindowValue,
     int? votingCutoffHour,
     int? votingCutoffMinute,
+    String? termName,
+    String? termStartDateKey,
+    bool clearTermStart = false,
+    String? termEndDateKey,
+    bool clearTermEnd = false,
+    List<PausedPeriod>? pausedPeriods,
     DateTime? updatedAt,
   }) {
     return GroupModel(
@@ -128,6 +228,12 @@ class GroupModel {
       votingWindowValue: votingWindowValue ?? this.votingWindowValue,
       votingCutoffHour: votingCutoffHour ?? this.votingCutoffHour,
       votingCutoffMinute: votingCutoffMinute ?? this.votingCutoffMinute,
+      termName: termName ?? this.termName,
+      termStartDateKey:
+          clearTermStart ? null : (termStartDateKey ?? this.termStartDateKey),
+      termEndDateKey:
+          clearTermEnd ? null : (termEndDateKey ?? this.termEndDateKey),
+      pausedPeriods: pausedPeriods ?? this.pausedPeriods,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 import 'package:zapira_attendance/domain/models/class_session.dart';
 import 'package:zapira_attendance/domain/models/group_model.dart';
 import 'package:zapira_attendance/domain/utils/date_key_utils.dart';
 import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
+import 'package:zapira_attendance/ui/core/widgets/session_type_style.dart';
 import 'package:zapira_attendance/ui/features/group/view_models/group_detail_view_model.dart';
 import 'package:zapira_attendance/ui/features/group/widgets/session_editor_dialog.dart';
 
@@ -19,6 +21,7 @@ class AdminTab extends StatefulWidget {
 class _AdminTabState extends State<AdminTab> {
   final _nameCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _termNameCtrl = TextEditingController();
   String? _loadedGroupId;
 
   late int _notifHour;
@@ -27,6 +30,10 @@ class _AdminTabState extends State<AdminTab> {
   late int _votingValue;
   late int _cutoffHour;
   late int _cutoffMinute;
+  String? _termStartDateKey;
+  String? _termEndDateKey;
+  List<PausedPeriod> _pausedPeriods = [];
+
   bool _savingSettings = false;
   bool _sendingReminder = false;
 
@@ -34,6 +41,7 @@ class _AdminTabState extends State<AdminTab> {
   void dispose() {
     _nameCtrl.dispose();
     _descCtrl.dispose();
+    _termNameCtrl.dispose();
     super.dispose();
   }
 
@@ -42,12 +50,16 @@ class _AdminTabState extends State<AdminTab> {
     _loadedGroupId = g.id;
     _nameCtrl.text = g.name;
     _descCtrl.text = g.description;
+    _termNameCtrl.text = g.termName;
     _notifHour = g.notificationHour;
     _notifMinute = g.notificationMinute;
     _votingMode = g.votingWindowMode;
     _votingValue = g.votingWindowValue;
     _cutoffHour = g.votingCutoffHour;
     _cutoffMinute = g.votingCutoffMinute;
+    _termStartDateKey = g.termStartDateKey;
+    _termEndDateKey = g.termEndDateKey;
+    _pausedPeriods = List<PausedPeriod>.from(g.pausedPeriods);
   }
 
   String _weekdayLabel(AppLocalizations l10n, int? weekday) => switch (weekday) {
@@ -81,6 +93,123 @@ class _AdminTabState extends State<AdminTab> {
     }
   }
 
+  Future<void> _pickTermDate({required bool isStart}) async {
+    final now = DateTime.now();
+    final initial = isStart
+        ? (_termStartDateKey != null
+            ? DateKeyUtils.fromDateKey(_termStartDateKey!)
+            : now)
+        : (_termEndDateKey != null
+            ? DateKeyUtils.fromDateKey(_termEndDateKey!)
+            : now.add(const Duration(days: 90)));
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked == null) return;
+    final key = DateKeyUtils.toDateKey(picked);
+    setState(() {
+      if (isStart) {
+        _termStartDateKey = key;
+        if (_termEndDateKey != null && _termEndDateKey!.compareTo(key) < 0) {
+          _termEndDateKey = key;
+        }
+      } else {
+        _termEndDateKey = key;
+        if (_termStartDateKey != null &&
+            _termStartDateKey!.compareTo(key) > 0) {
+          _termStartDateKey = key;
+        }
+      }
+    });
+  }
+
+  Future<void> _addPausedPeriodDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final labelCtrl = TextEditingController();
+    final now = DateTime.now();
+    DateTimeRange range = DateTimeRange(
+      start: DateKeyUtils.dateOnly(now),
+      end: DateKeyUtils.dateOnly(now.add(const Duration(days: 7))),
+    );
+
+    final created = await showDialog<PausedPeriod>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(l10n.addPausedPeriod),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: labelCtrl,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.pausePeriodLabel,
+                    hintText: l10n.pausePeriodHint,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDateRangePicker(
+                      context: ctx,
+                      initialDateRange: range,
+                      firstDate: DateTime(now.year - 1),
+                      lastDate: DateTime(now.year + 2),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => range = picked);
+                    }
+                  },
+                  icon: const Icon(Icons.date_range_rounded),
+                  label: Text(
+                    '${DateKeyUtils.toDateKey(range.start)} → ${DateKeyUtils.toDateKey(range.end)}',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                final label = labelCtrl.text.trim().isEmpty
+                    ? l10n.pausedPeriodsTitle
+                    : labelCtrl.text.trim();
+                Navigator.of(ctx).pop(
+                  PausedPeriod(
+                    id: const Uuid().v4(),
+                    label: label,
+                    startDateKey: DateKeyUtils.toDateKey(range.start),
+                    endDateKey: DateKeyUtils.toDateKey(range.end),
+                  ),
+                );
+              },
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+    labelCtrl.dispose();
+
+    if (created != null) {
+      setState(() {
+        _pausedPeriods = [..._pausedPeriods, created].take(20).toList();
+      });
+    }
+  }
+
   Future<void> _saveSettings(GroupDetailViewModel vm, GroupModel group) async {
     final l10n = AppLocalizations.of(context);
     if (_nameCtrl.text.trim().isEmpty) return;
@@ -98,6 +227,12 @@ class _AdminTabState extends State<AdminTab> {
         votingWindowValue: _votingValue,
         votingCutoffHour: _cutoffHour,
         votingCutoffMinute: _cutoffMinute,
+        termName: _termNameCtrl.text.trim(),
+        termStartDateKey: _termStartDateKey,
+        clearTermStart: _termStartDateKey == null,
+        termEndDateKey: _termEndDateKey,
+        clearTermEnd: _termEndDateKey == null,
+        pausedPeriods: _pausedPeriods,
       );
       await vm.updateSettings(updated);
       if (mounted) {
@@ -181,7 +316,7 @@ class _AdminTabState extends State<AdminTab> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            // 1. Lectures & Sections Schedule Management
+            // 1. Lectures, Sections & Special Events Schedule
             Row(
               children: [
                 Expanded(
@@ -214,65 +349,121 @@ class _AdminTabState extends State<AdminTab> {
               )
             else
               ...sessions.map((s) {
-                final color = s.type == SessionType.lecture
-                    ? AppTheme.lectureColor
-                    : AppTheme.sectionColor;
+                final color = SessionTypeStyle.colorOf(s.type);
                 final whenText = s.isRecurring
                     ? '${l10n.weekly} • ${_weekdayLabel(l10n, s.weekday)}'
                     : '${l10n.oneTime} • ${s.dateKey ?? ''}';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          s.type == SessionType.lecture
-                              ? Icons.menu_book_rounded
-                              : Icons.science_rounded,
-                          color: color,
-                        ),
-                      ),
-                      title: Text(
-                        s.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '$whenText • ${DateKeyUtils.formatMinutes(s.startMinutes, locale)} - ${DateKeyUtils.formatMinutes(s.endMinutes, locale)}'
-                        '${s.location.isNotEmpty ? ' • ${s.location}' : ''}',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: l10n.editSession,
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: () => _openSessionDialog(
-                              context,
-                              vm,
-                              existing: s,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              SessionTypeStyle.iconOf(s.type),
+                              color: color,
                             ),
                           ),
-                          IconButton(
-                            tooltip: l10n.deleteSession,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: AppTheme.absentRed,
-                            ),
-                            onPressed: () => vm.deleteSession(s.id),
+                          title: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  s.title,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  SessionTypeStyle.labelOf(s.type, l10n),
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                          subtitle: Text(
+                            '$whenText • ${DateKeyUtils.formatMinutes(s.startMinutes, locale)} - ${DateKeyUtils.formatMinutes(s.endMinutes, locale)}'
+                            '${s.location.isNotEmpty ? ' • ${s.location}' : ''}',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: l10n.editSession,
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => _openSessionDialog(
+                                  context,
+                                  vm,
+                                  existing: s,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: l10n.deleteSession,
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: AppTheme.absentRed,
+                                ),
+                                onPressed: () => vm.deleteSession(s.id),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (s.excludedDates.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '${l10n.cancelledDatesTitle}:',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                                ...s.excludedDates.map(
+                                  (dateKey) => InputChip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(
+                                      dateKey,
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
+                                    deleteButtonTooltipMessage:
+                                        l10n.restoreDate,
+                                    onDeleted: () =>
+                                        vm.restoreSessionDate(s, dateKey),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 );
@@ -280,13 +471,168 @@ class _AdminTabState extends State<AdminTab> {
 
             const SizedBox(height: 22),
 
-            // 2. Notification Time + Voting Rules + Group Info
+            // 2. Semester, Paused Periods, Notifications, Voting Rules, Group Info
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Semester & Term Phases
+                    Row(
+                      children: [
+                        Icon(Icons.calendar_view_month_rounded,
+                            color: cs.primary),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.termSettingsTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _termNameCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.termNameLabel,
+                        hintText: l10n.termNameHint,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _pickTermDate(isStart: true),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: Text(
+                            '${l10n.termStartDate}: ${_termStartDateKey ?? l10n.notSet}',
+                          ),
+                        ),
+                        if (_termStartDateKey != null)
+                          IconButton(
+                            tooltip: l10n.cancel,
+                            onPressed: () =>
+                                setState(() => _termStartDateKey = null),
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: () => _pickTermDate(isStart: false),
+                          icon: const Icon(Icons.stop_rounded, size: 18),
+                          label: Text(
+                            '${l10n.termEndDate}: ${_termEndDateKey ?? l10n.notSet}',
+                          ),
+                        ),
+                        if (_termEndDateKey != null)
+                          IconButton(
+                            tooltip: l10n.cancel,
+                            onPressed: () =>
+                                setState(() => _termEndDateKey = null),
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.pausedPeriodsTitle,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.pausedPeriodsDesc,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: _addPausedPeriodDialog,
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(l10n.addPausedPeriod),
+                        ),
+                      ],
+                    ),
+                    if (_pausedPeriods.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      ..._pausedPeriods.map(
+                        (p) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.pause_circle_outline_rounded,
+                                size: 18,
+                                color: AppTheme.projectColor,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.label,
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${p.startDateKey} → ${p.endDateKey}',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() {
+                                  _pausedPeriods = _pausedPeriods
+                                      .where((x) => x.id != p.id)
+                                      .toList();
+                                }),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: AppTheme.absentRed,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 22),
+                    const Divider(),
+                    const SizedBox(height: 18),
+
+                    // Notification Time
                     Text(
                       l10n.notificationSettings,
                       style: theme.textTheme.titleMedium?.copyWith(

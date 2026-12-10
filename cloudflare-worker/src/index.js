@@ -435,7 +435,20 @@ function isoWeekday(date) {
   return day === 0 ? 7 : day; // 1=Mon..7=Sun
 }
 
-function sessionOccursOn(session, dateObj) {
+function isWeeklyClassesPausedOn(group, key) {
+  if (!group) return false;
+  if (group.termStartDateKey && key < group.termStartDateKey) return true;
+  if (group.termEndDateKey && key > group.termEndDateKey) return true;
+  const periods = Array.isArray(group.pausedPeriods) ? group.pausedPeriods : [];
+  for (const p of periods) {
+    if (p && p.startDateKey && p.endDateKey) {
+      if (key >= p.startDateKey && key <= p.endDateKey) return true;
+    }
+  }
+  return false;
+}
+
+function sessionOccursOn(session, dateObj, group = null) {
   const key = toDateKey(dateObj);
   if (
     Array.isArray(session.excludedDates) &&
@@ -446,6 +459,7 @@ function sessionOccursOn(session, dateObj) {
   if (!session.isRecurring) {
     return session.dateKey === key;
   }
+  if (isWeeklyClassesPausedOn(group, key)) return false;
   if (Number(session.weekday) !== isoWeekday(dateObj)) return false;
   if (session.startDateKey && key < session.startDateKey) return false;
   if (session.endDateKey && key > session.endDateKey) return false;
@@ -636,7 +650,9 @@ async function handleJoinResultNotify(env, callerUid, body) {
       accessToken,
       `groups/${groupId}/sessions`
     );
-    const hasClasses = sessions.some((s) => sessionOccursOn(s.data, targetUtc));
+    const hasClasses = sessions.some((s) =>
+      sessionOccursOn(s.data, targetUtc, groupDoc.data)
+    );
     if (!hasClasses) {
       return jsonResponse(
         { error: "No classes scheduled for that day" },
@@ -705,7 +721,9 @@ async function handleManualReminderNotify(env, callerUid, body) {
       accessToken,
       `groups/${groupId}/sessions`
     );
-    const hasClasses = sessions.some((s) => sessionOccursOn(s.data, targetUtc));
+    const hasClasses = sessions.some((s) =>
+      sessionOccursOn(s.data, targetUtc, groupDoc.data)
+    );
     if (!hasClasses) {
       return jsonResponse(
         { error: "No classes scheduled for that day" },
@@ -733,6 +751,85 @@ async function handleManualReminderNotify(env, callerUid, body) {
   );
 
   return jsonResponse({ ok: true, sent: totalSent });
+}
+
+async function handleNudgeNotify(env, callerUid, body) {
+  const groupId = String(body.groupId || "").trim();
+  const targetUid = String(body.targetUid || "").trim();
+  const dateKey = String(body.dateKey || "").trim();
+  if (!groupId || !targetUid || !dateKey || targetUid === callerUid) {
+    return jsonResponse({ error: "Invalid nudge payload" }, 400);
+  }
+
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const accessToken = await getGoogleAccessToken(env);
+
+  const groupDoc = await firestoreGetDoc(
+    projectId,
+    accessToken,
+    `groups/${groupId}`
+  );
+  if (!groupDoc) return jsonResponse({ error: "Group not found" }, 404);
+  const memberIds = Array.isArray(groupDoc.data.memberIds)
+    ? groupDoc.data.memberIds
+    : [];
+  if (!memberIds.includes(callerUid) || !memberIds.includes(targetUid)) {
+    return jsonResponse({ error: "Both users must belong to the group" }, 403);
+  }
+
+  // Anti-spam cooldown: max 1 nudge per hour per sender->target->date
+  const cooldownMs = 60 * 60 * 1000;
+  const logPath = `nudgeLogs/${groupId}_${callerUid}_${targetUid}_${dateKey}`;
+  const existingLog = await firestoreGetDoc(projectId, accessToken, logPath);
+  const nowMs = Date.now();
+  if (existingLog && existingLog.data.lastNudgedAtMs) {
+    const elapsed = nowMs - Number(existingLog.data.lastNudgedAtMs);
+    if (elapsed < cooldownMs) {
+      return jsonResponse(
+        {
+          error: "cooldown",
+          retryAfterSeconds: Math.ceil((cooldownMs - elapsed) / 1000),
+        },
+        429
+      );
+    }
+  }
+
+  const senderMember = await firestoreGetDoc(
+    projectId,
+    accessToken,
+    `groups/${groupId}/members/${callerUid}`
+  );
+  const senderName = senderMember?.data?.displayName || "Friend";
+
+  const targetUser = await firestoreGetDoc(
+    projectId,
+    accessToken,
+    `users/${targetUid}`
+  );
+  const locale = targetUser?.data?.locale || "ar";
+
+  const title =
+    locale === "en"
+      ? `👀 ${senderName} nudged you • ${groupDoc.data.name}`
+      : `👀 ${senderName} بينخزك • ${groupDoc.data.name}`;
+  const msgBody =
+    locale === "en"
+      ? "Are you attending tomorrow? Tap to cast your vote!"
+      : "هتحضر بكرة ولا هتفكس؟ ادخل صوّت دلوقتي!";
+
+  await firestoreSetDoc(projectId, accessToken, logPath, {
+    lastNudgedAtMs: { integerValue: String(nowMs) },
+  });
+
+  const result = await sendToUserTokens(
+    env,
+    accessToken,
+    targetUid,
+    { title, body: msgBody },
+    { type: "nudge", groupId, dateKey }
+  );
+  return jsonResponse({ ok: true, ...result });
 }
 
 // ============================================================================
@@ -776,7 +873,7 @@ async function runScheduledDailyReminders(env) {
     );
     const tomorrowSessions = sessions
       .map((s) => s.data)
-      .filter((s) => sessionOccursOn(s, tomorrowLocal));
+      .filter((s) => sessionOccursOn(s, tomorrowLocal, group));
 
     if (tomorrowSessions.length === 0) continue;
 
@@ -896,12 +993,18 @@ async function handleLatestRelease(request, env) {
   const apkUrl = release.assetId
     ? `${origin}/api/app/download-apk?assetId=${encodeURIComponent(release.assetId)}`
     : "";
+  const directDownloadUrl = `${origin}/api/app/download-latest`;
+  const minSupportedVersion = normalizeVersion(env.MIN_APP_VERSION || "1.0.0");
+  const forceByTag = /\[FORCE\]/i.test(release.notes || "");
 
   return new Response(
     JSON.stringify({
       ok: true,
       ...release,
       apkUrl,
+      directDownloadUrl,
+      minSupportedVersion,
+      forceUpdate: forceByTag,
     }),
     {
       status: 200,
@@ -914,18 +1017,10 @@ async function handleLatestRelease(request, env) {
   );
 }
 
-async function handleDownloadApk(request, env) {
-  const url = new URL(request.url);
-  const assetId = (url.searchParams.get("assetId") || "").trim();
-  if (!/^\d+$/.test(assetId)) {
-    return jsonResponse({ error: "Invalid assetId" }, 400);
-  }
-
+async function streamGithubAsset(env, assetId) {
   const repo = env.GITHUB_REPO || "amrmhmd81/ZapiraAttendance";
   const assetApiUrl = `https://api.github.com/repos/${repo}/releases/assets/${assetId}`;
 
-  // Request GitHub's signed S3 download URL without automatically forwarding
-  // Authorization header to S3.
   const firstRes = await fetch(assetApiUrl, {
     headers: githubHeaders(env, "application/octet-stream"),
     redirect: "manual",
@@ -956,6 +1051,23 @@ async function handleDownloadApk(request, env) {
   if (contentLength) headers.set("Content-Length", contentLength);
 
   return new Response(binaryRes.body, { status: 200, headers });
+}
+
+async function handleDownloadApk(request, env) {
+  const url = new URL(request.url);
+  const assetId = (url.searchParams.get("assetId") || "").trim();
+  if (!/^\d+$/.test(assetId)) {
+    return jsonResponse({ error: "Invalid assetId" }, 400);
+  }
+  return streamGithubAsset(env, assetId);
+}
+
+async function handleDownloadLatestApk(env) {
+  const release = await fetchLatestGitHubRelease(env);
+  if (!release.assetId) {
+    return jsonResponse({ error: "No APK asset found in latest release" }, 404);
+  }
+  return streamGithubAsset(env, release.assetId);
 }
 
 async function checkAndBroadcastNewRelease(env) {
@@ -1045,6 +1157,13 @@ export default {
         return jsonResponse({ error: err?.message || "APK download failed" }, 502);
       }
     }
+    if (request.method === "GET" && url.pathname === "/api/app/download-latest") {
+      try {
+        return await handleDownloadLatestApk(env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "APK download failed" }, 502);
+      }
+    }
 
     if (request.method !== "POST") {
       return jsonResponse({ error: "Not found" }, 404);
@@ -1091,6 +1210,9 @@ export default {
       }
       if (url.pathname === "/api/notify/reminder") {
         return await handleManualReminderNotify(env, callerUid, body);
+      }
+      if (url.pathname === "/api/notify/nudge") {
+        return await handleNudgeNotify(env, callerUid, body);
       }
       return jsonResponse({ error: "Route not found" }, 404);
     } catch (err) {

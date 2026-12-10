@@ -54,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await AppUpdateDialog.show(
           context,
           release: release,
-          currentVersion: _currentVersion.isEmpty ? '1.1.0' : _currentVersion,
+          currentVersion: _currentVersion.isEmpty ? '1.2.0' : _currentVersion,
           updateService: updateService,
         );
       } else {
@@ -508,7 +508,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     subtitle: Text(
                       l10n.appUpdateCurrentVersion(
-                        _currentVersion.isEmpty ? '1.1.0' : _currentVersion,
+                        _currentVersion.isEmpty ? '1.2.0' : _currentVersion,
                       ),
                     ),
                     trailing: FilledButton.tonal(

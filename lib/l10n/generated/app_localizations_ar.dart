@@ -566,4 +566,141 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appVersionTitle => 'تحديثات التطبيق';
+
+  @override
+  String get projectDiscussion => 'مناقشة مشروع';
+
+  @override
+  String get midtermExam => 'ميدترم';
+
+  @override
+  String get finalExam => 'فاينال';
+
+  @override
+  String get selectSessionsToAttend => 'اختر المحاضرات/السكاشن اللي هتحضرها';
+
+  @override
+  String get attendingAllSessions => 'كل المواعيد';
+
+  @override
+  String attendingSessionsCount(int count, int total) {
+    return '$count من $total مواعيد';
+  }
+
+  @override
+  String get cancelForThisDay => 'إلغاء اليوم ده بس';
+
+  @override
+  String cancelSessionDayConfirm(String title, String date) {
+    return 'إلغاء \"$title\" ليوم $date فقط بدون حذفها من الجدول الأسبوعي؟';
+  }
+
+  @override
+  String get sessionCancelledForDay => 'تم إلغاء الموعد لليوم ده فقط';
+
+  @override
+  String get cancelledDatesTitle => 'أيام ملغاة';
+
+  @override
+  String get restoreDate => 'استرجاع';
+
+  @override
+  String get termSettingsTitle => 'إعدادات الترم ومراحل الكلية';
+
+  @override
+  String get termNameLabel => 'اسم الترم';
+
+  @override
+  String get termNameHint => 'مثال: الترم الأول 2026';
+
+  @override
+  String get termStartDate => 'بداية الترم';
+
+  @override
+  String get termEndDate => 'نهاية المحاضرات الأسبوعية';
+
+  @override
+  String get notSet => 'غير محدد';
+
+  @override
+  String get pausedPeriodsTitle => 'فترات تعليق المحاضرات الأسبوعية';
+
+  @override
+  String get pausedPeriodsDesc =>
+      'بتوقف المحاضرات والسكاشن الأسبوعية مؤقتاً (مثل أسبوع الميدترم أو مناقشات المشاريع) مع إبقاء المواعيد المحددة بتاريخ.';
+
+  @override
+  String get addPausedPeriod => 'إضافة فترة تعليق';
+
+  @override
+  String get pausePeriodLabel => 'اسم الفترة';
+
+  @override
+  String get pausePeriodHint => 'مثال: فترة مناقشات المشاريع';
+
+  @override
+  String pausedBanner(String label) {
+    return 'المحاضرات الأسبوعية موقوفة: $label';
+  }
+
+  @override
+  String get squadRanksTitle => 'مستويات الحضور (الرانك)';
+
+  @override
+  String get rankBronze => 'برونز';
+
+  @override
+  String get rankSilver => 'سيلفر';
+
+  @override
+  String get rankGold => 'جولد';
+
+  @override
+  String get rankPlatinum => 'بلاتينوم';
+
+  @override
+  String get rankDiamond => 'دايموند';
+
+  @override
+  String streakDays(int count) {
+    return 'سلسلة $count';
+  }
+
+  @override
+  String attendedOutOf(int attended, int total) {
+    return 'حضر $attended من $total يوم';
+  }
+
+  @override
+  String get noClassDaysYet => 'لسه مفيش أيام محاضرات اتحسبت في الترم ده.';
+
+  @override
+  String get nudgeButton => 'انخزه';
+
+  @override
+  String nudgeSent(String name) {
+    return 'تم إرسال نخزة لـ $name!';
+  }
+
+  @override
+  String get nudgeCooldown => 'اتنخز بالفعل قريب! جرب تاني بعد شوية.';
+
+  @override
+  String get recentActivityTitle => 'آخر التغييرات';
+
+  @override
+  String get activityVotedAttending => 'صوّت إنه حضر';
+
+  @override
+  String get activityVotedAbsent => 'صوّت إنه محضرش';
+
+  @override
+  String get activityChangedToAttending => 'غيّر رأيه: محضرش ← حضر';
+
+  @override
+  String get activityChangedToAbsent => 'غيّر رأيه: حضر ← محضرش';
+
+  @override
+  String get forceUpdateRequiredNote =>
+      'التحديث ده إجباري للاستمرار في استخدام التطبيق.';
 }

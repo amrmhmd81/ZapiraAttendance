@@ -27,6 +27,7 @@ class AttendanceVote {
     required this.displayName,
     required this.status,
     this.note = '',
+    this.attendedSessionIds = const [],
     required this.updatedAt,
   });
 
@@ -35,6 +36,11 @@ class AttendanceVote {
   final String displayName;
   final AttendanceStatus status;
   final String note;
+
+  /// Specific session IDs the member plans to attend on [dateKey].
+  /// When empty and [status] == [AttendanceStatus.attending], implies all
+  /// sessions scheduled for that day.
+  final List<String> attendedSessionIds;
   final DateTime updatedAt;
 
   String get docId => '${dateKey}_$uid';
@@ -49,6 +55,9 @@ class AttendanceVote {
       displayName: (data['displayName'] as String? ?? '').trim(),
       status: AttendanceStatus.fromValue(data['status'] as String?),
       note: (data['note'] as String? ?? '').trim(),
+      attendedSessionIds: List<String>.from(
+        data['attendedSessionIds'] as List? ?? const [],
+      ),
       updatedAt: data['updatedAt'] is Timestamp
           ? (data['updatedAt'] as Timestamp).toDate()
           : DateTime.now(),
@@ -62,6 +71,9 @@ class AttendanceVote {
       'displayName': displayName.trim(),
       'status': status == AttendanceStatus.attending ? 'attending' : 'absent',
       'note': note.trim(),
+      'attendedSessionIds': status == AttendanceStatus.attending
+          ? attendedSessionIds.take(30).toList()
+          : <String>[],
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
   }

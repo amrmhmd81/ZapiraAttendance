@@ -10,6 +10,7 @@ import 'package:zapira_attendance/l10n/generated/app_localizations.dart';
 import 'package:zapira_attendance/ui/core/theme/app_theme.dart';
 import 'package:zapira_attendance/ui/core/widgets/member_avatar.dart';
 import 'package:zapira_attendance/ui/features/group/view_models/group_detail_view_model.dart';
+import 'package:zapira_attendance/ui/features/group/widgets/squad_ranks_card.dart';
 
 class MembersTab extends StatelessWidget {
   const MembersTab({super.key});
@@ -205,6 +206,14 @@ class MembersTab extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+
+            // Squad Attendance Ranks (Bronze -> Diamond)
+            const SizedBox(height: 22),
+            SquadRanksCard(
+              stats: vm.rankStats,
+              currentUid: vm.currentUser.uid,
+              termName: group.termName,
             ),
 
             // Join Requests (Admin Only)

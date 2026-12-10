@@ -1135,6 +1135,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App Updates'**
   String get appVersionTitle;
+
+  /// No description provided for @projectDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get projectDiscussion;
+
+  /// No description provided for @midtermExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Midterm'**
+  String get midtermExam;
+
+  /// No description provided for @finalExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Final Exam'**
+  String get finalExam;
+
+  /// No description provided for @selectSessionsToAttend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick which classes you\'ll attend'**
+  String get selectSessionsToAttend;
+
+  /// No description provided for @attendingAllSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get attendingAllSessions;
+
+  /// No description provided for @attendingSessionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{total} classes'**
+  String attendingSessionsCount(int count, int total);
+
+  /// No description provided for @cancelForThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel today only'**
+  String get cancelForThisDay;
+
+  /// No description provided for @cancelSessionDayConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel \"{title}\" for {date} only? The weekly schedule will stay intact.'**
+  String cancelSessionDayConfirm(String title, String date);
+
+  /// No description provided for @sessionCancelledForDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled for this date only'**
+  String get sessionCancelledForDay;
+
+  /// No description provided for @cancelledDatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled dates'**
+  String get cancelledDatesTitle;
+
+  /// No description provided for @restoreDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreDate;
+
+  /// No description provided for @termSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester & Phases'**
+  String get termSettingsTitle;
+
+  /// No description provided for @termNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester Name'**
+  String get termNameLabel;
+
+  /// No description provided for @termNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Fall 2026'**
+  String get termNameHint;
+
+  /// No description provided for @termStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Term Start'**
+  String get termStartDate;
+
+  /// No description provided for @termEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly Classes End'**
+  String get termEndDate;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @pausedPeriodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Weekly Classes'**
+  String get pausedPeriodsTitle;
+
+  /// No description provided for @pausedPeriodsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily pauses recurring lectures & sections (e.g. midterms or project discussions) while keeping dated special events active.'**
+  String get pausedPeriodsDesc;
+
+  /// No description provided for @addPausedPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Pause Period'**
+  String get addPausedPeriod;
+
+  /// No description provided for @pausePeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period Name'**
+  String get pausePeriodLabel;
+
+  /// No description provided for @pausePeriodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Project Discussions'**
+  String get pausePeriodHint;
+
+  /// No description provided for @pausedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly classes paused: {label}'**
+  String pausedBanner(String label);
+
+  /// No description provided for @squadRanksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Squad Ranks'**
+  String get squadRanksTitle;
+
+  /// No description provided for @rankBronze.
+  ///
+  /// In en, this message translates to:
+  /// **'Bronze'**
+  String get rankBronze;
+
+  /// No description provided for @rankSilver.
+  ///
+  /// In en, this message translates to:
+  /// **'Silver'**
+  String get rankSilver;
+
+  /// No description provided for @rankGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get rankGold;
+
+  /// No description provided for @rankPlatinum.
+  ///
+  /// In en, this message translates to:
+  /// **'Platinum'**
+  String get rankPlatinum;
+
+  /// No description provided for @rankDiamond.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get rankDiamond;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} streak'**
+  String streakDays(int count);
+
+  /// No description provided for @attendedOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{attended}/{total} days'**
+  String attendedOutOf(int attended, int total);
+
+  /// No description provided for @noClassDaysYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No class days recorded yet in this term.'**
+  String get noClassDaysYet;
+
+  /// No description provided for @nudgeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudge'**
+  String get nudgeButton;
+
+  /// No description provided for @nudgeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudged {name}!'**
+  String nudgeSent(String name);
+
+  /// No description provided for @nudgeCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Already nudged recently! Try again later.'**
+  String get nudgeCooldown;
+
+  /// No description provided for @recentActivityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Changes'**
+  String get recentActivityTitle;
+
+  /// No description provided for @activityVotedAttending.
+  ///
+  /// In en, this message translates to:
+  /// **'voted Attending'**
+  String get activityVotedAttending;
+
+  /// No description provided for @activityVotedAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'voted Absent'**
+  String get activityVotedAbsent;
+
+  /// No description provided for @activityChangedToAttending.
+  ///
+  /// In en, this message translates to:
+  /// **'switched Absent → Attending'**
+  String get activityChangedToAttending;
+
+  /// No description provided for @activityChangedToAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'switched Attending → Absent'**
+  String get activityChangedToAbsent;
+
+  /// No description provided for @forceUpdateRequiredNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This update is required to continue using ZapiraAttendance.'**
+  String get forceUpdateRequiredNote;
 }
 
 class _AppLocalizationsDelegate

@@ -1,15 +1,27 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/date_key_utils.dart';
+import 'group_model.dart';
 
 enum SessionType {
   lecture('lecture'),
-  section('section');
+  section('section'),
+  project('project'),
+  midterm('midterm'),
+  finalExam('finalExam');
 
   const SessionType(this.value);
   final String value;
 
+  bool get isSpecialEvent =>
+      this == SessionType.project ||
+      this == SessionType.midterm ||
+      this == SessionType.finalExam;
+
   static SessionType fromValue(String? raw) {
-    return raw == 'section' ? SessionType.section : SessionType.lecture;
+    return SessionType.values.firstWhere(
+      (e) => e.value == raw,
+      orElse: () => SessionType.lecture,
+    );
   }
 }
 
@@ -54,7 +66,11 @@ class ClassSession {
   final String createdBy;
   final DateTime createdAt;
 
-  bool occursOnDate(DateTime date) {
+  /// Checks whether this session takes place on [date].
+  /// When [group] is supplied, recurring weekly sessions automatically respect
+  /// the group's semester start/end dates and paused periods (e.g., midterm
+  /// week or project discussions), while one-time dated events still run.
+  bool occursOnDate(DateTime date, {GroupModel? group}) {
     final key = DateKeyUtils.toDateKey(date);
     if (excludedDates.contains(key)) return false;
 
@@ -62,6 +78,9 @@ class ClassSession {
       return dateKey == key;
     }
 
+    if (group != null && group.isWeeklyClassesPausedOn(date)) {
+      return false;
+    }
     if (weekday != date.weekday) return false;
     if (startDateKey != null && key.compareTo(startDateKey!) < 0) return false;
     if (endDateKey != null && key.compareTo(endDateKey!) > 0) return false;

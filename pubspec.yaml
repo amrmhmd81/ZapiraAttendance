@@ -1,7 +1,7 @@
 name: zapira_attendance
 description: "ZapiraAttendance (حضور الزبيرة) - College squad attendance tracker"
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.11.5
@@ -42,3 +42,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/images/app_logo.png
